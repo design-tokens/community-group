@@ -15,6 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import puppeteer from 'puppeteer';
+import { checkFeed } from './feed.mjs';
 import { serve } from './serve.mjs';
 
 const CONCURRENCY = 4;
@@ -404,6 +405,10 @@ async function main() {
             { name: 'search', url: `${origin}/`, extra: checkSearch },
             attempt,
           ),
+      });
+      checks.push({
+        name: '/rss.xml',
+        run: () => checkFeed(origin, fetchText).catch((err) => [err.message]),
       });
       for (const schema of SCHEMAS) {
         checks.push({
