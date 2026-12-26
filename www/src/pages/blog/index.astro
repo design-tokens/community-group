@@ -18,31 +18,27 @@ const sortedPosts = [...posts, ...w3c].sort(
 
 <Base title={title}>
   <Stack as="ul" gap={12} axis="y" class="blog-list u-list-style:none">
-    {
-      sortedPosts.map((post) => (
-        <li>
-          <Stack as="article" gap={2} class="article">
-            {post.collection === 'w3c' ? (
-              <a href={post.data.url} target="_blank">
-                {post.data.title}
-                <Icon
-                  name="external"
-                  aria-label="External link"
-                  role="graphics-symbol img"
-                />
-              </a>
-            ) : (
-              <a href={`/blog/${post.id}`}>{post.data.title}</a>
-            )}
-            <Text as="p" variant="sm">
-              <time datetime={getW3FormattedDate(post.data.date)}>
-                {getFormattedDate(post.data.date)}
-              </time>
-            </Text>
-          </Stack>
-        </li>
-      ))
-    }
+    {sortedPosts.map((post) => <li>
+      <Stack as="article" gap={2} class="article">
+        {post.collection === 'w3c' ? (
+          <a href={post.data.url} target="_blank">
+            {post.data.title}
+            <Icon
+              name="external"
+              aria-label="External link"
+              role="graphics-symbol img"
+            />
+          </a>
+        ) : (
+          <a href={`/blog/${post.id}`}>{post.data.title}</a>
+        )}
+        <Text as="p" variant="sm">
+          <time datetime={getW3FormattedDate(post.data.date)}>
+            {getFormattedDate(post.data.date)}
+          </time>
+        </Text>
+      </Stack>
+    </li>)}
   </Stack>
 </Base>
 

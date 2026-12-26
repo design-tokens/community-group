@@ -63,54 +63,50 @@ const title = SITE_TITLE;
       participants helping prove out the spec:
     </p>
     <ul class="logos-list">
-      {
-        [
-          { name: 'Abstract', link: 'https://www.goabstract.com' },
-          { name: 'Adobe', link: 'https://adobe.com' },
-          {
-            name: 'Project Wallace',
-            link: 'https://github.com/projectwallace/css-design-tokens/',
-          },
-          {
-            name: 'Design Token Validator (Anima)',
-            link: 'https://animaapp.github.io/design-token-validator-site/',
-          },
-          {
-            name: 'Design Tokens Language Server',
-            link: 'https://github.com/bennypowers/design-tokens-language-server',
-          },
-          { name: 'Figma', link: 'https://www.figma.com' },
-          { name: 'Framer', link: 'https://www.framer.com' },
-          { name: 'Knapsack', link: 'https://www.knapsack.cloud' },
-          { name: 'Marvel', link: 'https://marvelapp.com' },
-          { name: 'Penpot', link: 'https://penpot.app' },
-          { name: 'Pinwheel', link: 'https://bjango.com/mac/pinwheel/' },
-          { name: 'Sketch', link: 'https://www.sketch.com' },
-          { name: 'Style Dictionary', link: 'https://styledictionary.com' },
-          { name: 'Superposition', link: 'https://superposition.design' },
-          { name: 'Supernova', link: 'https://www.supernova.io' },
-          { name: 'Terrazzo', link: 'https://terrazzo.app' },
-          { name: 'Toolabs', link: 'https://www.toolabs.com' },
-          {
-            name: 'TokensBrücke',
-            link: 'https://www.figma.com/community/plugin/1254538877056388290/tokensbrucke',
-          },
-          { name: 'Tokens Studio', link: 'https://tokens.studio' },
-          {
-            name: 'Universal Design Tokens',
-            link: 'https://github.com/universal-design-tokens/udt',
-          },
-          { name: 'Zeplin', link: 'https://zeplin.io' },
-          { name: 'zeroheight', link: 'https://zeroheight.com' },
-          { name: 'Engramma', link: 'https://engramma.dev' },
-        ].map(({ link, name }) => (
-          <li>
-            <a href={link} target="_blank">
-              {name}
-            </a>
-          </li>
-        ))
-      }
+      {[
+        { name: 'Abstract', link: 'https://www.goabstract.com' },
+        { name: 'Adobe', link: 'https://adobe.com' },
+        {
+          name: 'Project Wallace',
+          link: 'https://github.com/projectwallace/css-design-tokens/',
+        },
+        {
+          name: 'Design Token Validator (Anima)',
+          link: 'https://animaapp.github.io/design-token-validator-site/',
+        },
+        {
+          name: 'Design Tokens Language Server',
+          link: 'https://github.com/bennypowers/design-tokens-language-server',
+        },
+        { name: 'Figma', link: 'https://www.figma.com' },
+        { name: 'Framer', link: 'https://www.framer.com' },
+        { name: 'Knapsack', link: 'https://www.knapsack.cloud' },
+        { name: 'Marvel', link: 'https://marvelapp.com' },
+        { name: 'Penpot', link: 'https://penpot.app' },
+        { name: 'Pinwheel', link: 'https://bjango.com/mac/pinwheel/' },
+        { name: 'Sketch', link: 'https://www.sketch.com' },
+        { name: 'Style Dictionary', link: 'https://styledictionary.com' },
+        { name: 'Superposition', link: 'https://superposition.design' },
+        { name: 'Supernova', link: 'https://www.supernova.io' },
+        { name: 'Terrazzo', link: 'https://terrazzo.app' },
+        { name: 'Toolabs', link: 'https://www.toolabs.com' },
+        {
+          name: 'TokensBrücke',
+          link: 'https://www.figma.com/community/plugin/1254538877056388290/tokensbrucke',
+        },
+        { name: 'Tokens Studio', link: 'https://tokens.studio' },
+        {
+          name: 'Universal Design Tokens',
+          link: 'https://github.com/universal-design-tokens/udt',
+        },
+        { name: 'Zeplin', link: 'https://zeplin.io' },
+        { name: 'zeroheight', link: 'https://zeroheight.com' },
+        { name: 'Engramma', link: 'https://engramma.dev' },
+      ].map(({ link, name }) => <li>
+        <a href={link} target="_blank">
+          {name}
+        </a>
+      </li>)}
     </ul>
   </section>
 
@@ -125,20 +121,24 @@ const title = SITE_TITLE;
     <ul>
       <li>
         Publish and maintain vendor-agnostic specification modules, including
-        the living draft available on <a
+        the living draft available on
+        <a
           href="https://www.designtokens.org/TR/drafts/"
           target="_blank"
           aria-label="Draft specifications (opens in new tab)"
-          >designtokens.org/TR/drafts<Icon name="external" /></a
+          >designtokens.org/TR/drafts<Icon name="external"
+        /></a
         >.
       </li>
       <li>
-        Facilitate workstreams, community calls, and issue <a
+        Facilitate workstreams, community calls, and issue
+        <a
           href="https://github.com/design-tokens/community-group/issues"
           target="_blank"
           aria-label="Design Tokens Community Group GitHub Discussions (opens in new tab)"
-          >discussions on GitHub<Icon name="external" /></a
-        > so implementers can shape the spec with evidence from production use.
+          >discussions on GitHub<Icon name="external"
+        /></a>
+        so implementers can shape the spec with evidence from production use.
       </li>
       <li>
         Provide guidance: glossary, examples, and technical reports—that helps
