@@ -1,0 +1,81 @@
+name: Production check
+on:
+  push:
+    branches: [main]
+  # Merges by a workflow don’t count as a push, so pr.yml starts this
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SITE: https://www.designtokens.org
+
+jobs:
+  check:
+    name: Check the live site
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Only the newest commit matters. This is not set for the whole workflow, so
+    # that a new commit doesn’t interrupt the report about an earlier one.
+    concurrency:
+      group: production-check
+      cancel-in-progress: true
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: 1
+      PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome
+    outputs:
+      commit: ${{ steps.deploy.outputs.commit }}
+      result: ${{ steps.deploy.outputs.result || steps.smoke.outputs.result }}
+      evidence: ${{ steps.deploy.outputs.evidence || steps.smoke.outputs.evidence }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Wait until Netlify has deployed this commit
+        id: deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/site-check/wait-for-deploy.sh
+      - name: Open every page in a browser
+        id: smoke
+        run: scripts/site-check/check-production.sh "$RUNNER_TEMP/site-check"
+      - name: Upload screenshots of broken pages
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-check
+          path: ${{ runner.temp }}/site-check
+          if-no-files-found: ignore
+
+  # In a separate job, so that no dependency ever runs with write access
+  report:
+    name: Propose a revert or open an issue
+    needs: check
+    if: ${{ !cancelled() && needs.check.result == 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # One at a time, because each looks for what the previous one has opened
+    concurrency:
+      group: production-report
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write # to start pr.yml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      - run: scripts/site-check/report-production.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # The commit that was live, when the check got that far
+          COMMIT: ${{ needs.check.outputs.commit || github.sha }}
+          RESULT: ${{ needs.check.outputs.result }}
+          EVIDENCE: ${{ needs.check.outputs.evidence }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

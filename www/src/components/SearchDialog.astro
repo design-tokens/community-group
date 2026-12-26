@@ -5,7 +5,7 @@
  */
 
 import { Icon } from 'astro-icon/components';
-import Search from 'astro-pagefind/components/Search';
+import '@pagefind/default-ui/css/ui.css';
 ---
 
 <dialog
@@ -15,13 +15,24 @@ import Search from 'astro-pagefind/components/Search';
   aria-modal="true"
   closedby="any"
 >
-  <button id="search-close-btn" class="close" type="type" aria-label="close"
-    ><Icon name="cross" /></button
-  >
-  <Search id="search" uiOptions={{ showImages: false }} />
+  <button id="search-close-btn" class="close" type="type" aria-label="close">
+    <Icon name="cross" />
+  </button>
+  <div id="search"></div>
 </dialog>
 
 <script>
+  import { PagefindUI } from '@pagefind/default-ui';
+
+  // The astro-pagefind integration writes the index to /pagefind/ at build time.
+  // Its own <Search> component renders Pagefind’s newer Component UI, which has
+  // different markup, so we mount the Default UI that’s styled below ourselves.
+  new PagefindUI({
+    element: '#search',
+    bundlePath: '/pagefind/',
+    showImages: false,
+  });
+
   function openDialog() {
     const dialog = document.getElementById('search-dialog');
     dialog.showModal();

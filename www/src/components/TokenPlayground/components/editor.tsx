@@ -1,7 +1,7 @@
 import { editor as monacoEditor } from 'monaco-editor';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import editorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
-import jsonWorker from 'monaco-editor/esm/vs/language/json/json.worker?worker';
+import editorWorker from 'monaco-editor/editor/editor.worker?worker';
+import jsonWorker from 'monaco-editor/languages/features/json/json.worker?worker';
 import { DEFAULT_MONACO_OPTIONS } from '../lib/monaco';
 import s from './editor.module.css';
 

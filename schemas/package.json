@@ -17,14 +17,15 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@hyperjump/json-schema": "^1.14.3",
-    "@types/node": "^25.4.0",
-    "ajv": "^8.17.1",
+    "@hyperjump/browser": "^1.6.0",
+    "@hyperjump/json-schema": "^1.18.1",
+    "@types/node": "^24.19.5",
+    "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
-    "prettier": "^3.7.4",
-    "tsx": "^4.19.4",
-    "typescript": "^6.0.3",
-    "vitest": "^4.0.15",
-    "vscode-json-languageservice": "^6.0.0-next.2"
+    "prettier": "~3.8.5",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2",
+    "vscode-json-languageservice": "^6.0.0-next.3"
   }
 }

@@ -6,3 +6,27 @@ packages:
 
 onlyBuiltDependencies:
   - puppeteer
+
+# These have install scripts that we don't need: their ready-made binaries come
+# as packages. Listing them here keeps the scripts off, without a warning.
+ignoredBuiltDependencies:
+  - '@parcel/watcher'
+  - esbuild
+  - sharp
+
+# cSpell:words domutils esbuild preact prerender svgo vite
+# Security fixes for transitive dependencies whose parents still ask for an older,
+# vulnerable range. Keep these scoped (`parent>child`), and delete an entry as soon
+# as `pnpm why <child>` shows the parent asking for the fixed version by itself.
+overrides:
+  # css-select 7 brings the fixed domutils (>=4.1.0) and css-what (>=8.1.0). Don't
+  # force those two under css-select 5 or 6: domutils 4 dropped exports they use.
+  # Remove when svgo depends on css-select >=7 and css-what >=8.1.0.
+  svgo>css-select: ^7.0.0
+  svgo>css-what: ^8.1.0
+  # Remove when @astrojs/preact (through vite-prerender-plugin) and
+  # astro-broken-links-checker use node-html-parser >=9.
+  node-html-parser>css-select: ^7.0.0
+  # Remove when puppeteer and respec no longer pull in get-uri 6
+  # (puppeteer >=25 drops it).
+  get-uri>basic-ftp: ^6.2.4
