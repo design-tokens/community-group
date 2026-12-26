@@ -29,11 +29,11 @@
     "*.{md,yml,json,html}": "prettier --write"
   },
   "devDependencies": {
-    "cspell": "^9.4.0",
+    "cspell": "^9.8.0",
     "husky": "^9.1.7",
-    "lint-staged": "^16.2.7",
-    "prettier": "^3.7.4",
+    "lint-staged": "^16.4.0",
+    "prettier": "~3.8.5",
     "prettier-plugin-astro": "^0.14.1",
-    "puppeteer": "^24.32.0"
+    "puppeteer": "^24.43.1"
   }
 }

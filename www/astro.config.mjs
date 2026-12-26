@@ -23,7 +23,12 @@ export default defineConfig({
     }),
     sitemap(),
     robotsTxt(),
-    icon({ iconDir: 'src/assets/vectors' }),
+    icon({
+      iconDir: 'src/assets/vectors',
+      // SVGO 4 no longer strips <title> by default. Icons are decorative (or
+      // labelled where they’re used), so keep their titles out of the markup.
+      svgoOptions: { plugins: ['preset-default', 'removeTitle'] },
+    }),
     pagefind(),
     preact({ compat: true }), // compat: true is needed to use React libraries
   ],
