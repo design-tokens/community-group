@@ -7,7 +7,6 @@ packages:
 onlyBuiltDependencies:
   - puppeteer
 
-# cSpell:words esbuild
 # These have install scripts that we don't need: their ready-made binaries come
 # as packages. Listing them here keeps the scripts off, without a warning.
 ignoredBuiltDependencies:
@@ -15,7 +14,7 @@ ignoredBuiltDependencies:
   - esbuild
   - sharp
 
-# cSpell:words domutils preact prerender svgo vite
+# cSpell:words domutils esbuild preact prerender svgo vite
 # Security fixes for transitive dependencies whose parents still ask for an older,
 # vulnerable range. Keep these scoped (`parent>child`), and delete an entry as soon
 # as `pnpm why <child>` shows the parent asking for the fixed version by itself.
