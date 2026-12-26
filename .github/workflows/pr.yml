@@ -54,10 +54,8 @@ jobs:
     name: Build and check the site
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    env:
-      # Nobody looks at the differences before a Dependabot pull request is
-      # merged, so there they are errors
-      IS_DEPENDABOT: ${{ github.event.pull_request.user.login == 'dependabot[bot]' }}
+    outputs:
+      comparison: ${{ steps.compare.outputs.result }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -79,21 +77,46 @@ jobs:
           if-no-files-found: ignore
       # On pull_request, HEAD is a merge commit, and its first parent is the
       # latest main. pull_request.base.sha can be older than that.
+      - name: Check out the site without these changes
+        id: parent
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/base" HEAD^1
+          echo "node=$(cat "$RUNNER_TEMP/base/.nvmrc")" >> "$GITHUB_OUTPUT"
+      # These changes may move to another version, on which main doesn’t build
+      - name: Use the version of Node.js that it needs
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ steps.parent.outputs.node }}
+          package-manager-cache: false
       - name: Build the site without these changes
         id: base
         # When main doesn’t build, people must still be able to fix it
-        continue-on-error: ${{ env.IS_DEPENDABOT != 'true' }}
+        continue-on-error: true
         run: |
-          git worktree add --detach "$RUNNER_TEMP/base" HEAD^1
           cd "$RUNNER_TEMP/base"
           pnpm install --frozen-lockfile
           pnpm run install-browsers
           pnpm run build
+      # Differences can be intended, so they don’t fail this job. But nobody would
+      # see them before an automatic merge, so there they are a reason to decline.
       - name: Compare what the two builds publish
-        if: steps.base.outcome == 'success'
+        id: compare
+        env:
+          BASE: ${{ steps.base.outcome }}
         run: |
-          if [ "$IS_DEPENDABOT" = true ]; then set -- --strict; fi
-          pnpm run check:compare "$RUNNER_TEMP/base/www/dist" www/dist "$@"
+          if [ "$BASE" != success ]; then
+            echo "### ⚠️ Not compared with the current site, which could not be built" |
+              tee -a "$GITHUB_STEP_SUMMARY"
+            echo "::warning::The changes to the site could not be listed. See the step before."
+            exit 0
+          fi
+          status=0
+          node scripts/site-check/compare.mjs "$RUNNER_TEMP/base/www/dist" www/dist --strict || status=$?
+          case $status in
+            0) echo "result=same" >> "$GITHUB_OUTPUT" ;;
+            1) echo "::warning::This changes what the site publishes. The summary of this run lists the differences." ;;
+            *) exit "$status" ;;
+          esac
 
   # The one check to require in the branch protection of main
   ci-passed:
@@ -121,7 +144,7 @@ jobs:
   # starting on pull requests from forks, which never get it.
   merge-policy:
     name: Decide whether to merge
-    needs: ci-passed
+    needs: [build, ci-passed]
     if: >-
       github.event_name == 'pull_request' &&
       github.event.pull_request.user.login == 'dependabot[bot]'
@@ -153,6 +176,7 @@ jobs:
           HEAD_REF: ${{ github.head_ref }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           UPDATES: ${{ steps.metadata.outputs.updated-dependencies-json }}
+          COMPARISON: ${{ needs.build.outputs.comparison }}
           REQUIRED_CHECK: CI passed
           BLOCKING_LABEL: Do not merge
         run: |
@@ -172,8 +196,8 @@ jobs:
               .[]
               | (.updateType // "" | ltrimstr("version-update:semver-")) as $type
               | if $type == "major" then "\(.dependencyName): major update"
-                elif $type == "minor" and (.newVersion // "" | test("^v?0\\."))
-                  then "\(.dependencyName): minor update of a 0.x version"
+                elif $type == "minor" and (.newVersion // "" | test("^v?[1-9]") | not)
+                  then "\(.dependencyName): minor update of a 0.x version, or of an unknown one"
                 elif $type == "minor" or $type == "patch" then empty
                 else "\(.dependencyName): unknown update type"
                 end' <<< "$UPDATES") || held="The list of updates could not be read."
@@ -181,6 +205,9 @@ jobs:
               [[ -n "$line" ]] && reasons+=("$line")
             done <<< "$held"
           fi
+
+          [[ "$COMPARISON" == same ]] ||
+            reasons+=("It changes what the site publishes, or CI could not compare it with the current site. The summary of this run has the details.")
 
           # Read the pull request again: it may have changed since CI started.
           if pr=$(gh api "repos/$REPO/pulls/$PR"); then
@@ -201,10 +228,12 @@ jobs:
           fi
 
           # fetch-metadata only verifies the first commit. Somebody may have
-          # pushed more commits to the branch.
+          # pushed more commits to the branch, or amended that one: this keeps the
+          # author, but GitHub (web-flow) is then no longer the committer.
           if commits=$(gh api "repos/$REPO/pulls/$PR/commits?per_page=100"); then
             jq -e 'length > 0 and all(.[];
-              .author.login == "dependabot[bot]" and .commit.verification.verified == true)' \
+              .author.login == "dependabot[bot]" and .committer.login == "web-flow" and
+              .commit.verification.verified == true)' \
               <<< "$commits" > /dev/null ||
               reasons+=("Some commits are not signed commits from Dependabot.")
           else

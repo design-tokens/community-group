@@ -219,7 +219,7 @@ async function main() {
 
   const pages = kept.filter((file) => file.endsWith('.html')).length;
   const title = details.length
-    ? `### ${strict ? '❌' : 'ℹ️'} This changes what the site publishes`
+    ? `### ⚠️ This changes what the site publishes`
     : `### ✅ No lost pages or anchors, and no changes to the specs`;
   const report = [title, '', `Compared ${pages} pages.`, '', ...details].join(
     '\n',
