@@ -27,7 +27,7 @@ updates:
     ignore:
       # The types must match the version of Node.js in .nvmrc. Change both together.
       - dependency-name: '@types/node'
-        versions: ['>=23']
+        versions: ['>=27']
       # From 35.7.0 on, a minor update, ReSpec needs Node.js 24 or later. Raise
       # this together with .nvmrc.
       - dependency-name: respec
