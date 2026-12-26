@@ -231,24 +231,43 @@ async function checkPlayground(page) {
   );
 }
 
-/** “/” is part of every reference to a file or a JSON pointer */
+/**
+ * Type at the end of a description, where the file stays valid after each key:
+ * a valid edit updates the whole playground, an invalid one doesn’t.
+ */
 async function checkTypingInPlayground(page) {
-  const line = await page.$('.monaco-editor .view-line');
-  if (!line) return ['There is no line of code to click on'];
-  await line.click();
+  const position = await page.evaluate(() => {
+    const line = [
+      ...document.querySelectorAll(
+        '.monaco-editor:not(.monaco-diff-editor *) .view-line',
+      ),
+    ].find((el) => /"description":\s".*",$/.test(el.textContent));
+    if (!line) return null;
+    const { x, y, height } = line.getBoundingClientRect();
+    return { x: x + 20, y: y + height / 2 };
+  });
+  if (!position) return ['The editor shows no description to type in'];
+  // Not with line.click(): Monaco may replace its lines at any time
+  await page.mouse.click(position.x, position.y);
+  await page.keyboard.press('End');
+  await page.keyboard.press('ArrowLeft'); // before the comma
+  await page.keyboard.press('ArrowLeft'); // before the quote
   await page.keyboard.type(TEXT_WITH_SLASH, { delay: 20 });
-  return settle(
+
+  const problems = await settle(
     () =>
       page.evaluate((text) => {
         const lines = [
           ...document.querySelectorAll('.monaco-editor .view-line'),
         ];
-        return lines.some((el) => el.textContent.includes(text))
+        return lines.some((el) => el.textContent.includes(`${text}",`))
           ? []
-          : [`Typing “${text}” in the editor does not work`];
+          : [`Typing “${text}” in a description does not work`];
       }, TEXT_WITH_SLASH),
     5_000,
   );
+  // Also fails if the edit was refused
+  return problems.length ? problems : checkPlayground(page);
 }
 
 /** “/” opens the search, but not while typing in it */
