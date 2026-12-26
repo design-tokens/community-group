@@ -20,9 +20,10 @@ repo_url=${GITHUB_SERVER_URL:-https://github.com}/$GITHUB_REPOSITORY
 short=${COMMIT:0:7}
 branch=revert/$short
 marker='<!-- production-check -->'
+report_id="<!-- $COMMIT ${RESULT:-unknown} -->"
 
-# Opens an issue, unless this commit is already reported. While an earlier issue
-# is still open, adds to that one: the cause is probably the same.
+# Opens an issue, unless this result is already reported for this commit. While an
+# earlier issue is still open, adds to that one: the cause is probably the same.
 report_issue() {
   local title=$1 body=$2 issue known
   issue=$(gh api --paginate "$repo/issues?state=open&per_page=100" |
@@ -41,8 +42,8 @@ report_issue() {
     gh api "$repo/issues/$issue" --jq '.body // ""'
     gh api --paginate "$repo/issues/$issue/comments?per_page=100" --jq '.[].body // ""'
   )
-  if [[ $known == *"$COMMIT"* ]]; then
-    echo "Issue #$issue already mentions $COMMIT"
+  if [[ $known == *"$report_id"* ]]; then
+    echo "Issue #$issue already has this report"
   else
     gh api "$repo/issues/$issue/comments" -f body="$body" --jq .html_url
   fi
@@ -87,7 +88,8 @@ run_ci() {
 }
 
 footer="Commit: $COMMIT
-[Log and screenshots]($RUN_URL)"
+[Log and screenshots]($RUN_URL)
+$report_id"
 
 case $RESULT in
   broken) ;;
@@ -116,14 +118,20 @@ explanation=
 
 if [ "$suspects" = "$COMMIT" ] && [ -n "$pull" ]; then
   owner=${GITHUB_REPOSITORY%%/*}
-  existing=$(gh api "$repo/pulls?state=all&head=$owner:$branch" --jq '.[0].html_url // empty')
-  if [ -n "$existing" ]; then
-    echo "Already proposed: $existing"
+  existing=$(gh api "$repo/pulls?state=all&head=$owner:$branch" \
+    --jq '.[0] // empty | "\(.state) \(.html_url)"') || existing=unknown
+  if [[ $existing == open\ * ]]; then
+    echo "Already proposed: ${existing#* }"
     exit
   fi
 
   subject=$(git show --no-patch --format=%s "$COMMIT")
-  if push_revert; then
+  if [ "$existing" = unknown ]; then
+    explanation="This started after #$pull, a Dependabot update. No revert was proposed, because GitHub did not answer."
+  elif [ -n "$existing" ]; then
+    # Somebody decided against it, so don’t propose it again
+    explanation="This started after #$pull, a Dependabot update. The revert was proposed before, and closed: ${existing#* }"
+  elif push_revert; then
     if gh api "$repo/pulls" -f base=main -f head="$branch" \
       -f title="Revert \"$subject\"" -f body="\
 The live site broke after #$pull, and that is the only change since it last worked. Merging this reverts it.
