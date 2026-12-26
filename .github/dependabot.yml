@@ -110,7 +110,6 @@ updates:
         # automatically. Add any new 0.x dependency here.
         exclude-patterns:
           - monaco-editor
-          - prettier-plugin-astro
           - sharp
           - typescript
         update-types: [minor, patch]
