@@ -29,7 +29,7 @@
     "*.{md,yml,json,html}": "prettier --write"
   },
   "devDependencies": {
-    "cspell": "^9.8.0",
+    "cspell": "^10.7.0",
     "husky": "^9.1.7",
     "lint-staged": "^16.4.0",
     "prettier": "~3.8.5",
