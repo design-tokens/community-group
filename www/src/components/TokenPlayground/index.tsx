@@ -43,8 +43,8 @@ export default function TokenPlayground() {
   const [input, setInput] = useState<Record<string, string>>({});
   const resolver = useMemo<ResolverImpl<Record<string, any>>>(
     () =>
-      // loading hack: fall back to placeholder during initial load
-      Object.keys(files).length
+      // fall back to placeholder during initial load, or if there’s no resolver
+      resolverFilename(files) in files
         ? resolverFromFiles(files)
         : {
             getSet: () => ({ sources: [] }),
@@ -88,7 +88,7 @@ export default function TokenPlayground() {
       const nextInput: Record<string, string> = {};
       const resolverKey = resolverFilename(mod.default);
       const resolverFile = mod.default[resolverKey as keyof typeof mod.default];
-      const modifiers = getModifiers(resolverFile);
+      const modifiers = resolverFile ? getModifiers(resolverFile) : [];
       setModifiers(modifiers);
       for (const m of modifiers) {
         nextInput[m.name] = Object.keys(m.contexts)[0];
@@ -113,7 +113,7 @@ export default function TokenPlayground() {
         ),
       );
     }
-  }, [files, errors, preset]);
+  }, [files]); // not `errors`: this always sets a new object, so it would loop
 
   if (!Object.keys(files).length) {
     return (

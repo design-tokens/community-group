@@ -37,6 +37,9 @@ const THIRD_PARTIES = ['*://www.w3.org/*'];
 
 const SEARCH_QUERY = 'token';
 
+/** “/” opens the search, so it’s easy to break typing one */
+const TEXT_WITH_SLASH = 'color/a';
+
 const SCHEMAS = ['format', 'resolver'].map((name) => ({
   path: `/schemas/2025.10/${name}.json`,
   id: `https://www.designtokens.org/schemas/2025.10/${name}.json`,
@@ -228,6 +231,52 @@ async function checkPlayground(page) {
   );
 }
 
+/** “/” is part of every reference to a file or a JSON pointer */
+async function checkTypingInPlayground(page) {
+  const line = await page.$('.monaco-editor .view-line');
+  if (!line) return ['There is no line of code to click on'];
+  await line.click();
+  await page.keyboard.type(TEXT_WITH_SLASH, { delay: 20 });
+  return settle(
+    () =>
+      page.evaluate((text) => {
+        const lines = [
+          ...document.querySelectorAll('.monaco-editor .view-line'),
+        ];
+        return lines.some((el) => el.textContent.includes(text))
+          ? []
+          : [`Typing “${text}” in the editor does not work`];
+      }, TEXT_WITH_SLASH),
+    5_000,
+  );
+}
+
+/** “/” opens the search, but not while typing in it */
+async function checkSearchShortcut(page) {
+  const focusedValue = () =>
+    page.evaluate(() => {
+      let el = document.activeElement;
+      while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+      return el?.matches('input, [role="searchbox"]') ? el.value : null;
+    });
+
+  await page.keyboard.press('/');
+  const closed = await settle(
+    async () =>
+      (await focusedValue()) === ''
+        ? []
+        : ['Pressing “/” did not open an empty search field'],
+    5_000,
+  );
+  if (closed.length) return closed;
+
+  await page.keyboard.type(TEXT_WITH_SLASH, { delay: 20 });
+  const value = await focusedValue();
+  return value === TEXT_WITH_SLASH
+    ? []
+    : [`Typing “${TEXT_WITH_SLASH}” in the search gives “${value}”`];
+}
+
 /**
  * Search like a visitor would: press the button, type, look for new links.
  * This knows nothing about the search library’s markup, so that updating the
@@ -390,7 +439,15 @@ async function main() {
                 url: origin + pathname,
                 extra:
                   pathname === '/playground/'
-                    ? (page) => settle(() => checkPlayground(page), 10_000)
+                    ? async (page) => {
+                        const problems = await settle(
+                          () => checkPlayground(page),
+                          10_000,
+                        );
+                        return problems.length
+                          ? problems
+                          : checkTypingInPlayground(page);
+                      }
                     : undefined,
               },
               attempt,
@@ -403,6 +460,19 @@ async function main() {
           runInBrowser(
             browser,
             { name: 'search', url: `${origin}/`, extra: checkSearch },
+            attempt,
+          ),
+      });
+      checks.push({
+        name: 'Search shortcut',
+        run: (attempt) =>
+          runInBrowser(
+            browser,
+            {
+              name: 'search-shortcut',
+              url: `${origin}/`,
+              extra: checkSearchShortcut,
+            },
             attempt,
           ),
       });

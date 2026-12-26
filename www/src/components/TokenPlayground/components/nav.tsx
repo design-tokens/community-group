@@ -16,8 +16,12 @@ export default function Nav({ preset, onPresetChange }: NavProps) {
           value={preset}
           label={<>Preset</>}
           onChange={(e) => {
+            const select = e.target as HTMLSelectElement;
             if (confirm('Change design system? You’ll lose all local edits.')) {
-              onPresetChange((e.target as HTMLSelectElement).value as Preset);
+              onPresetChange(select.value as Preset);
+            } else {
+              // Nothing re-renders, so the select would keep the declined value
+              select.value = preset;
             }
           }}
           options={[
