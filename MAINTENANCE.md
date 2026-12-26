@@ -13,6 +13,14 @@ The groups are set in [`.github/dependabot.yml`](.github/dependabot.yml), with c
 
 Dependabot doesn't update Node.js or pnpm. To change the version of Node.js, update `.nvmrc`, `.devcontainer/Dockerfile` and the `@types/node` package together. The version of pnpm is in `package.json`.
 
+Dependabot waits 7 days before it proposes a new release, because broken or malicious ones are usually found by then. Do the same when you upgrade by hand (the number is in minutes):
+
+```sh
+pnpm update -r --config.minimum-release-age=10080
+```
+
+Otherwise, Dependabot's own updates fail until the version you added is 7 days old. Only skip the wait for a security fix.
+
 ## What merges by itself
 
 A Dependabot pull request merges without a maintainer only if all of these are true:
