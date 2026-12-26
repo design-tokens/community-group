@@ -9,8 +9,10 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 # Corepack installs the version of pnpm set in package.json. Node.js no longer
-# comes with it.
-RUN npm install --global corepack && corepack enable
+# comes with it, and the pnpm of the base image is in its way.
+RUN npm uninstall --global pnpm \
+    && npm install --global corepack \
+    && corepack enable
 
 # Use that browser, and let Corepack download pnpm without asking.
 ENV PUPPETEER_SKIP_DOWNLOAD=true \
