@@ -15,7 +15,9 @@ import rehypeAutoToc from './md-plugins/rehype-auto-toc.js';
 // https://astro.build/config
 export default defineConfig({
   site: 'https://www.designtokens.org/',
-  compressHTML: true, // Astro 7’s default ('jsx') drops spaces between inline elements
+  // Astro 7’s default ('jsx') drops spaces between inline elements. The formatter
+  // relies on this: change astroCompressHTML in .prettierrc together with it.
+  compressHTML: true,
   integrations: [
     astroBrokenLinksChecker({
       checkExternalLinks: false,

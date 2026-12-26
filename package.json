@@ -33,7 +33,7 @@
     "husky": "^9.1.7",
     "lint-staged": "^17.7.1",
     "prettier": "~3.8.5",
-    "prettier-plugin-astro": "^0.14.1",
+    "prettier-plugin-astro": "^1.1.2",
     "puppeteer": "^24.43.1"
   }
 }

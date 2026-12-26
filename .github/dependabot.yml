@@ -100,6 +100,7 @@ updates:
       editorial-tooling:
         patterns:
           - prettier
+          - prettier-plugin-*
           - cspell
           - '@cspell/*'
           - husky
@@ -114,7 +115,6 @@ updates:
         # automatically. Add any new 0.x dependency here.
         exclude-patterns:
           - monaco-editor
-          - prettier-plugin-astro
           - sharp
           - typescript
         update-types: [minor, patch]
@@ -125,7 +125,6 @@ updates:
         # As above: a minor update of these would keep the others from merging.
         exclude-patterns:
           - monaco-editor
-          - prettier-plugin-astro
           - sharp
         update-types: [minor, patch]
 
