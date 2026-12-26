@@ -54,12 +54,22 @@ export default defineConfig({
   },
   vite: {
     build: {
-      // Same browser support as before Vite 8, which stopped emitting color fallbacks and vendor prefixes by default
+      // For the last step of the build. Keep it in step with the targets below.
       // cSpell:words firefox
       cssTarget: ['chrome107', 'edge107', 'firefox104', 'safari16'],
     },
     css: {
       transformer: 'lightningcss',
+      lightningcss: {
+        // Same browser support as before Vite 8. Its newer defaults drop vendor
+        // prefixes and fallbacks, such as 100vh for browsers without 100dvh.
+        targets: {
+          chrome: 107 << 16,
+          edge: 107 << 16,
+          firefox: 104 << 16,
+          safari: 16 << 16,
+        },
+      },
     },
     resolve: {
       noExternal: ['monaco-editor'],
