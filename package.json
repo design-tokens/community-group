@@ -9,7 +9,7 @@
   },
   "author": "DTCG and Contributors",
   "license": "SEE LICENSE.md",
-  "packageManager": "pnpm@10.23.0",
+  "packageManager": "pnpm@12.31.0",
   "scripts": {
     "build": "pnpm run build:tr && pnpm run build:www",
     "build:tr": "pnpm --filter @dtcg/tr run build",

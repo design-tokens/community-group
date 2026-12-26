@@ -4,15 +4,13 @@ packages:
   - technical-reports
   - www
 
-onlyBuiltDependencies:
-  - puppeteer
-
-# These have install scripts that we don't need: their ready-made binaries come
-# as packages. Listing them here keeps the scripts off, without a warning.
-ignoredBuiltDependencies:
-  - '@parcel/watcher'
-  - esbuild
-  - sharp
+# Which packages may run their install scripts. The ones set to false don't need
+# them: their ready-made binaries come as packages.
+allowBuilds:
+  '@parcel/watcher': false
+  esbuild: false
+  puppeteer: true
+  sharp: false
 
 # cSpell:words domutils esbuild preact prerender svgo vite
 # Security fixes for transitive dependencies whose parents still ask for an older,
