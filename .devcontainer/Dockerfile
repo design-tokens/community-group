@@ -8,13 +8,7 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends chromium fonts-liberation \
     && rm -rf /var/lib/apt/lists/*
 
-# Corepack installs the version of pnpm set in package.json. Node.js no longer
-# comes with it, and the pnpm of the base image is in its way.
-RUN npm uninstall --global pnpm \
-    && npm install --global corepack \
-    && corepack enable
-
-# Use that browser, and let Corepack download pnpm without asking.
+# Use that browser. If pnpm comes from Corepack, let it download without asking.
 ENV PUPPETEER_SKIP_DOWNLOAD=true \
     PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium \
     COREPACK_ENABLE_DOWNLOAD_PROMPT=0
