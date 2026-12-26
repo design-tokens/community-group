@@ -27,7 +27,7 @@ updates:
     ignore:
       # The types must match the version of Node.js in .nvmrc. Change both together.
       - dependency-name: '@types/node'
-        versions: ['>=27']
+        versions: ['>=25']
       # From 3.9 on, Prettier reformats an example in the Format specification
       # (technical-reports/format/groups.md). Remove this once the editors accept
       # that, or the example is marked with prettier-ignore.
