@@ -7,6 +7,7 @@ packages:
 onlyBuiltDependencies:
   - puppeteer
 
+# cSpell:words esbuild
 # These have install scripts that we don't need: their ready-made binaries come
 # as packages. Listing them here keeps the scripts off, without a warning.
 ignoredBuiltDependencies:
