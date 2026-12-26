@@ -30,11 +30,6 @@ updates:
       # The types must match the version of Node.js in .nvmrc. Change both together.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
-      # Newer versions change how the drafts are rendered, so a maintainer updates
-      # ReSpec by hand. Remove this with the update to ReSpec 37.
-      - dependency-name: respec
-        update-types:
-          ['version-update:semver-minor', 'version-update:semver-major']
       # From 3.9 on, Prettier reformats an example in the Format specification
       # (technical-reports/format/groups.md). Remove this once the editors accept
       # that, or the example is marked with prettier-ignore.
@@ -42,7 +37,8 @@ updates:
         update-types:
           ['version-update:semver-minor', 'version-update:semver-major']
       # ReSpec looks for the version of Chrome that its own puppeteer downloads,
-      # so ours has to be the same major version. Change both together.
+      # so ours has to be the same major version. When an update of ReSpec moves
+      # to a new major version of puppeteer, even a minor update, change ours too.
       - dependency-name: puppeteer
         update-types: ['version-update:semver-major']
       # Vite doesn't support Sass 2 yet. Remove this once its peer dependency

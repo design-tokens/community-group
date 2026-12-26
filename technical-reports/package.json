@@ -24,13 +24,13 @@
     "lint": "prettier . --check",
     "format": "prettier . --format --write",
     "validate": "pnpm --filter @dtcg/tr run \"/^validate:.*/\"",
-    "validate:index": "respec --localhost index.html --haltonerror --haltonwarn",
-    "validate:format": "respec --localhost format/index.html --haltonerror --haltonwarn",
-    "validate:color": "respec --localhost color/index.html --haltonerror --haltonwarn",
-    "validate:resolver": "respec --localhost resolver/index.html --haltonerror --haltonwarn"
+    "validate:index": "respec --localhost index.html --port 3001 --disable-sandbox --haltonerror --haltonwarn",
+    "validate:format": "respec --localhost format/index.html --port 3002 --disable-sandbox --haltonerror --haltonwarn",
+    "validate:color": "respec --localhost color/index.html --port 3003 --disable-sandbox --haltonerror --haltonwarn",
+    "validate:resolver": "respec --localhost resolver/index.html --port 3004 --disable-sandbox --haltonerror --haltonwarn"
   },
   "devDependencies": {
     "chokidar-cli": "^3.0.0",
-    "respec": "~35.6.1"
+    "respec": "^37.12.0"
   }
 }

@@ -1,6 +1,6 @@
 # Keep the Node.js version in step with .nvmrc.
 # Available tags: https://mcr.microsoft.com/en-us/artifact/mar/devcontainers/javascript-node/tags
-FROM mcr.microsoft.com/devcontainers/javascript-node:24-trixie
+FROM mcr.microsoft.com/devcontainers/javascript-node:26-trixie
 
 # ReSpec needs a browser. Debian's Chromium also runs on Arm computers, such as
 # Macs with Apple silicon.
@@ -8,7 +8,7 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends chromium fonts-liberation \
     && rm -rf /var/lib/apt/lists/*
 
-# Use that browser, and let Corepack download pnpm without asking.
+# Use that browser. If pnpm comes from Corepack, let it download without asking.
 ENV PUPPETEER_SKIP_DOWNLOAD=true \
     PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium \
     COREPACK_ENABLE_DOWNLOAD_PROMPT=0
