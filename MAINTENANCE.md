@@ -11,7 +11,7 @@ How this repository keeps its dependencies up to date, for the people who mainta
 
 The groups are set in [`.github/dependabot.yml`](.github/dependabot.yml), with comments that explain them.
 
-Dependabot doesn't update Node.js or pnpm. To change the version of Node.js, update `.nvmrc`, `.devcontainer/Dockerfile` and the `@types/node` package together. The version of pnpm is in `package.json`.
+Dependabot doesn't update Node.js or pnpm. To change the version of Node.js, update `.nvmrc`, `.devcontainer/Dockerfile` and the `@types/node` package together. To update pnpm, run `pnpm self-update latest`, which changes `package.json` and `pnpm-lock.yaml`.
 
 Dependabot waits 7 days before it proposes a new release, because broken or malicious ones are usually found by then. Do the same when you upgrade by hand (the number is in minutes):
 
