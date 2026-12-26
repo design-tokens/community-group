@@ -34,6 +34,7 @@
     "astro-icon": "^1.1.5",
     "astro-pagefind": "^1.8.5",
     "astro-robots-txt": "^1.0.0",
+    "happy-dom": "^20.14.6",
     "lightningcss": "^1.30.2",
     "rehype-autolink-headings": "^7.1.0",
     "rehype-slug": "^6.0.0",
