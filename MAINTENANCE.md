@@ -11,7 +11,7 @@ How this repository keeps its dependencies up to date, for the people who mainta
 
 The groups are set in [`.github/dependabot.yml`](.github/dependabot.yml), with comments that explain them.
 
-Dependabot doesn't update Node.js or pnpm. To change the version of Node.js, update `.nvmrc`, `.devcontainer/Dockerfile`, the `@types/node` package and the `@types/node` rule in `dependabot.yml` together. The version of pnpm is in `package.json`.
+Dependabot doesn't update Node.js or pnpm. To change the version of Node.js, update `.nvmrc`, `.devcontainer/Dockerfile` and the `@types/node` package together. The version of pnpm is in `package.json`.
 
 ## What merges by itself
 
