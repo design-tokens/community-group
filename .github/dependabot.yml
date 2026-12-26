@@ -24,19 +24,23 @@ updates:
     cooldown:
       default-days: 7
       semver-major-days: 30
+    # Use update-types here and not versions, which would also hold back security
+    # updates.
     ignore:
       # The types must match the version of Node.js in .nvmrc. Change both together.
       - dependency-name: '@types/node'
-        versions: ['>=23']
+        update-types: ['version-update:semver-major']
       # From 35.7.0 on, a minor update, ReSpec needs Node.js 24 or later. Raise
       # this together with .nvmrc.
       - dependency-name: respec
-        versions: ['>=35.7.0']
+        update-types:
+          ['version-update:semver-minor', 'version-update:semver-major']
       # From 3.9 on, Prettier reformats an example in the Format specification
       # (technical-reports/format/groups.md). Remove this once the editors accept
       # that, or the example is marked with prettier-ignore.
       - dependency-name: prettier
-        versions: ['>=3.9.0']
+        update-types:
+          ['version-update:semver-minor', 'version-update:semver-major']
       # ReSpec looks for the version of Chrome that its own puppeteer downloads,
       # so ours has to be the same major version. Change both together.
       - dependency-name: puppeteer
@@ -118,6 +122,11 @@ updates:
         applies-to: security-updates
         patterns:
           - '*'
+        # As above: a minor update of these would keep the others from merging.
+        exclude-patterns:
+          - monaco-editor
+          - prettier-plugin-astro
+          - sharp
         update-types: [minor, patch]
 
   # All in one pull request, major updates included: a maintainer merges these
