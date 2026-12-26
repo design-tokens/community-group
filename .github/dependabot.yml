@@ -45,6 +45,10 @@ updates:
       # range includes it.
       - dependency-name: sass
         update-types: ['version-update:semver-major']
+      # @hyperjump/json-schema doesn't support version 2 yet. Remove this once its
+      # peer dependency range includes it.
+      - dependency-name: '@hyperjump/browser'
+        update-types: ['version-update:semver-major']
     # Minor and patch updates can merge by themselves, major updates can't. One
     # major update in a group would hold back everything else in it, so groups
     # take only minor and patch updates, and each major update that matches no
