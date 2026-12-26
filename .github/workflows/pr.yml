@@ -1,8 +1,19 @@
 name: Pull request CI
-on: [pull_request]
+on:
+  pull_request:
+  # GitHub doesn’t run this by itself on pull requests that were created by a
+  # workflow, such as the reverts by production.yml. Those start it this way.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
-  PUPPETEER_SKIP_CHROMIUM_DOWNLOAD: 1
+  PUPPETEER_SKIP_DOWNLOAD: 1
   PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome
   # See https://github.com/w3c/respec/pull/3306
   LC_ALL: en_US.UTF-8
@@ -12,37 +23,276 @@ jobs:
   lint:
     name: Check linting issues
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          run_install: true
-      - uses: actions/setup-node@v6
-        with:
-          node-version-file: .nvmrc
+          persist-credentials: false
+      - uses: ./.github/actions/setup
       - run: pnpm run lint
   spellcheck:
     name: Check spelling
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          run_install: true
-      - uses: actions/setup-node@v6
-        with:
-          node-version-file: .nvmrc
+          persist-credentials: false
+      - uses: ./.github/actions/setup
       - run: pnpm run spellcheck
   test:
     name: Run tests
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          run_install: true
-      - uses: actions/setup-node@v6
-        with:
-          node-version-file: .nvmrc
+          persist-credentials: false
+      - uses: ./.github/actions/setup
       - run: pnpm run build:schemas
       - run: pnpm run test
+  build:
+    name: Build and check the site
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Nobody looks at the differences before a Dependabot pull request is
+      # merged, so there they are errors
+      IS_DEPENDABOT: ${{ github.event.pull_request.user.login == 'dependabot[bot]' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2 # the build is compared to the parent commit
+      - uses: ./.github/actions/setup
+      - run: pnpm run build
+      - name: Open every page in a browser
+        run: pnpm run check:site --out "$RUNNER_TEMP/site-check"
+      - name: Upload screenshots of broken pages
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-check
+          path: ${{ runner.temp }}/site-check
+          if-no-files-found: ignore
+      # On pull_request, HEAD is a merge commit, and its first parent is the
+      # latest main. pull_request.base.sha can be older than that.
+      - name: Build the site without these changes
+        id: base
+        # When main doesn’t build, people must still be able to fix it
+        continue-on-error: ${{ env.IS_DEPENDABOT != 'true' }}
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/base" HEAD^1
+          cd "$RUNNER_TEMP/base"
+          pnpm install --frozen-lockfile
+          pnpm run build
+      - name: Compare what the two builds publish
+        if: steps.base.outcome == 'success'
+        run: |
+          if [ "$IS_DEPENDABOT" = true ]; then set -- --strict; fi
+          pnpm run check:compare "$RUNNER_TEMP/base/www/dist" www/dist "$@"
+
+  # The one check to require in the branch protection of main
+  ci-passed:
+    name: CI passed
+    if: always()
+    needs: [lint, spellcheck, test, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check that every job succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          jq -e 'length > 0 and all(.[]; .result == "success")' <<< "$NEEDS"
+
+  # Merges low-risk Dependabot pull requests. MAINTENANCE.md explains the policy.
+  #
+  # Off switch: nothing merges unless `CI passed` is a required status check on
+  # main.
+  #
+  # Security: these two jobs must never check out, install or run anything from
+  # the pull request, because the second can write to main. They are here and not
+  # in a reusable workflow, so that asking for write access can't keep CI from
+  # starting on pull requests from forks, which never get it.
+  merge-policy:
+    name: Decide whether to merge
+    needs: ci-passed
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # to read which checks main requires
+      pull-requests: read # to read the commits and labels
+    outputs:
+      merge: ${{ steps.decide.outputs.merge }}
+    steps:
+      # The branch check matters: a pull request that updates fetch-metadata
+      # would otherwise run the new version here before anybody has looked at it.
+      #
+      # If this step fails or can't verify the pull request, it has no output,
+      # and the next step declines.
+      - name: Read what Dependabot changed
+        id: metadata
+        if: startsWith(github.head_ref, 'dependabot/npm_and_yarn/')
+        continue-on-error: true
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      - name: Apply the policy
+        id: decide
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          UPDATES: ${{ steps.metadata.outputs.updated-dependencies-json }}
+          REQUIRED_CHECK: CI passed
+          BLOCKING_LABEL: Do not merge
+        run: |
+          reasons=()
+
+          # Only npm updates. GITHUB_TOKEN can't merge changes to workflow
+          # files, and those deserve a human look anyway.
+          if [[ "$HEAD_REF" != dependabot/npm_and_yarn/* ]]; then
+            reasons+=("This is not an npm update from Dependabot. Other updates, such as GitHub Actions, are merged by hand.")
+          elif ! jq -e 'type == "array" and length > 0' <<< "$UPDATES" > /dev/null 2>&1; then
+            reasons+=("dependabot/fetch-metadata could not verify this pull request or read what it updates.")
+          else
+            # Look at every package, not only at the highest update type, which
+            # leaves out packages whose update type is unknown. In 0.x versions,
+            # a minor update may break things, as a major one would.
+            held=$(jq -r '
+              .[]
+              | (.updateType // "" | ltrimstr("version-update:semver-")) as $type
+              | if $type == "major" then "\(.dependencyName): major update"
+                elif $type == "minor" and (.newVersion // "" | test("^v?0\\."))
+                  then "\(.dependencyName): minor update of a 0.x version"
+                elif $type == "minor" or $type == "patch" then empty
+                else "\(.dependencyName): unknown update type"
+                end' <<< "$UPDATES") || held="The list of updates could not be read."
+            while IFS= read -r line; do
+              [[ -n "$line" ]] && reasons+=("$line")
+            done <<< "$held"
+          fi
+
+          # Read the pull request again: it may have changed since CI started.
+          if pr=$(gh api "repos/$REPO/pulls/$PR"); then
+            [[ $(jq -r '.user.login' <<< "$pr") == 'dependabot[bot]' ]] ||
+              reasons+=("The pull request was not opened by Dependabot.")
+            [[ $(jq -r '.state' <<< "$pr") == open ]] ||
+              reasons+=("The pull request is not open.")
+            [[ $(jq -r '.base.ref' <<< "$pr") == main ]] ||
+              reasons+=("The pull request does not target main.")
+            [[ $(jq -r '.head.sha' <<< "$pr") == "$HEAD_SHA" ]] ||
+              reasons+=("There are newer commits than the one this run tested.")
+            if jq -e --arg label "$BLOCKING_LABEL" \
+              'any(.labels[]; (.name | ascii_downcase) == ($label | ascii_downcase))' <<< "$pr" > /dev/null; then
+              reasons+=("It has the \"$BLOCKING_LABEL\" label.")
+            fi
+          else
+            reasons+=("The pull request could not be read from the GitHub API.")
+          fi
+
+          # fetch-metadata only verifies the first commit. Somebody may have
+          # pushed more commits to the branch.
+          if commits=$(gh api "repos/$REPO/pulls/$PR/commits?per_page=100"); then
+            jq -e 'length > 0 and all(.[];
+              .author.login == "dependabot[bot]" and .commit.verification.verified == true)' \
+              <<< "$commits" > /dev/null ||
+              reasons+=("Some commits are not signed commits from Dependabot.")
+          else
+            reasons+=("The commits could not be read from the GitHub API.")
+          fi
+
+          # The check can be required by branch protection or by a ruleset.
+          required=$(
+            gh api "repos/$REPO/branches/main" --jq '
+              .protection.required_status_checks
+              | (.contexts // [])[], ((.checks // [])[] | .context)' || true
+            gh api "repos/$REPO/rules/branches/main?per_page=100" --jq '
+              .[] | select(.type == "required_status_checks")
+              | .parameters.required_status_checks[].context' || true
+          )
+          grep -Fxq -- "$REQUIRED_CHECK" <<< "$required" ||
+            reasons+=("Automatic merging is off, because \"$REQUIRED_CHECK\" is not a required status check on main.")
+
+          if (( ${#reasons[@]} == 0 )); then
+            echo "merge=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "merge=false" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Left for a maintainer"
+            echo
+            echo "This pull request was not merged automatically:"
+            echo
+            printf -- '- %s\n' "${reasons[@]}"
+            echo
+            echo "See [MAINTENANCE.md](https://github.com/$REPO/blob/main/MAINTENANCE.md)."
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+  merge:
+    name: Merge
+    needs: merge-policy
+    if: needs.merge-policy.outputs.merge == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write # to start production.yml
+      contents: write # to merge
+      pull-requests: write # to merge
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      # GitHub has the last word. It refuses if, for example, main requires a
+      # review. That is a normal outcome, so it doesn't fail the job.
+      - name: Merge the pull request
+        id: merge
+        shell: bash
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # Try again after a pause, in case another check is still running or
+          # another pull request has just been merged.
+          for pause in 20 20 0; do
+            if output=$(gh pr merge "$PR" --repo "$REPO" --squash --match-head-commit "$HEAD_SHA" 2>&1); then
+              echo "merged=true" >> "$GITHUB_OUTPUT"
+              echo "### Merged automatically" | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "$output"
+            sleep "$pause"
+          done
+
+          echo "merged=false" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Left for a maintainer"
+            echo
+            echo "This pull request met the policy, but GitHub refused to merge it:"
+            echo
+            echo '```'
+            echo "$output"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # A merge made with GITHUB_TOKEN doesn't start workflows that run on push,
+      # so the production check has to be started here. This step may fail the
+      # job: the change is on its way to production and nothing is checking it.
+      - name: Start the production check
+        if: steps.merge.outputs.merged == 'true'
+        shell: bash
+        run: |
+          for pause in 10 10 0; do
+            gh workflow run production.yml --repo "$REPO" --ref main && exit 0
+            sleep "$pause"
+          done
+          echo "The pull request was merged, but production.yml could not be started. Start it by hand from the Actions tab." |
+            tee -a "$GITHUB_STEP_SUMMARY"
+          exit 1
