@@ -28,6 +28,3 @@ overrides:
   # Remove when @astrojs/preact (through vite-prerender-plugin) and
   # astro-broken-links-checker use node-html-parser >=9.
   node-html-parser>css-select: ^7.0.0
-  # Remove when puppeteer and respec no longer pull in get-uri 6
-  # (puppeteer >=26 drops it).
-  get-uri>basic-ftp: ^6.2.4

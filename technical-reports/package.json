@@ -31,6 +31,6 @@
   },
   "devDependencies": {
     "chokidar-cli": "^3.0.0",
-    "respec": "~35.6.1"
+    "respec": "^37.12.0"
   }
 }
