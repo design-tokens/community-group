@@ -14,7 +14,6 @@ concurrency:
 
 env:
   PUPPETEER_SKIP_DOWNLOAD: 1
-  PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome
   # See https://github.com/w3c/respec/pull/3306
   LC_ALL: en_US.UTF-8
   FORCE_COLOR: 1
@@ -65,6 +64,9 @@ jobs:
           persist-credentials: false
           fetch-depth: 2 # the build is compared to the parent commit
       - uses: ./.github/actions/setup
+      # Like Netlify, use the Chrome that Puppeteer downloads and not the one that
+      # comes with the runner. That catches updates that break the download.
+      - run: pnpm run install-browsers
       - run: pnpm run build
       - name: Open every page in a browser
         run: pnpm run check:site --out "$RUNNER_TEMP/site-check"
@@ -85,6 +87,7 @@ jobs:
           git worktree add --detach "$RUNNER_TEMP/base" HEAD^1
           cd "$RUNNER_TEMP/base"
           pnpm install --frozen-lockfile
+          pnpm run install-browsers
           pnpm run build
       - name: Compare what the two builds publish
         if: steps.base.outcome == 'success'
