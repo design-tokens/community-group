@@ -11,7 +11,8 @@
   },
   "scripts": {
     "dev": "pnpm --filter @dtcg/schemas run build && astro dev",
-    "build": "pnpm --filter @dtcg/schemas run build && astro build",
+    "build": "pnpm --filter @dtcg/schemas run build && astro build && pnpm run check:rss",
+    "check:rss": "node scripts/check-rss.mjs",
     "preview": "astro preview",
     "astro": "astro",
     "lint": "prettier . --check",
