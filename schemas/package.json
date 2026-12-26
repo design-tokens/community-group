@@ -17,7 +17,7 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@hyperjump/browser": "^1.6.0",
+    "@hyperjump/browser": "^2.0.0",
     "@hyperjump/json-schema": "^1.18.1",
     "@types/node": "^26.6.12",
     "ajv": "^8.20.0",
