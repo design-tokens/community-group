@@ -125,7 +125,6 @@ updates:
         # As above: a minor update of these would keep the others from merging.
         exclude-patterns:
           - monaco-editor
-          - prettier-plugin-astro
           - sharp
         update-types: [minor, patch]
 
