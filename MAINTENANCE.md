@@ -11,7 +11,7 @@ How this repository keeps its dependencies up to date, for the people who mainta
 
 The groups are set in [`.github/dependabot.yml`](.github/dependabot.yml), with comments that explain them.
 
-Dependabot doesn't update Node.js or pnpm. To change the version of Node.js, update `.nvmrc`, `.devcontainer/Dockerfile`, the `@types/node` package and the `@types/node` rule in `dependabot.yml` together. The version of pnpm is in `package.json`.
+Dependabot doesn't update Node.js or pnpm. To change the version of Node.js, update `.nvmrc`, `.devcontainer/Dockerfile` and the `@types/node` package together. The version of pnpm is in `package.json`.
 
 ## What merges by itself
 
@@ -20,6 +20,7 @@ A Dependabot pull request merges without a maintainer only if all of these are t
 - The `CI passed` check succeeded, and `main` requires that check.
 - Every package in it is an npm package with a minor or patch update.
 - Every commit in it was made and signed by Dependabot.
+- The site has no lost pages or links and the specs have the same text, compared with `main`.
 - It doesn't have the `Do not merge` label.
 
 A maintainer has to look at everything else:
@@ -27,11 +28,14 @@ A maintainer has to look at everything else:
 - **Major updates.** Read the release notes and try the deploy preview.
 - **Minor updates of 0.x packages**, such as `monaco-editor` or `sharp`. Before version 1.0, a minor update may break things.
 - **GitHub Actions.** They can write to this repository, and workflows aren't allowed to merge changes to workflows.
+- **Changes to what the site publishes.** The summary of the “Pull request CI” run lists them. If they're fine, merge the pull request.
 - **Pull requests that somebody has pushed to.** To let one merge by itself again, comment `@dependabot recreate`, which removes the added commits.
 
 When a pull request is left open, the reason is in the summary of its “Pull request CI” run, in the Actions tab.
 
 While a major update of a package is available, Dependabot stops proposing minor and patch updates for that package. If you don't want the major update yet, comment `@dependabot ignore this major version` on its pull request.
+
+Pull requests are tested with the `main` of that moment. When several merge on the same day, nobody has tested them together, until the production check does.
 
 The rules are in the last two jobs of [`.github/workflows/pr.yml`](.github/workflows/pr.yml).
 
