@@ -1,5 +1,6 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
+import { unified } from '@astrojs/markdown-remark';
 import pagefind from 'astro-pagefind';
 import sitemap from '@astrojs/sitemap';
 import preact from '@astrojs/preact';
@@ -14,6 +15,7 @@ import rehypeAutoToc from './md-plugins/rehype-auto-toc.js';
 // https://astro.build/config
 export default defineConfig({
   site: 'https://www.designtokens.org/',
+  compressHTML: true, // Astro 7’s default ('jsx') drops spaces between inline elements
   integrations: [
     astroBrokenLinksChecker({
       checkExternalLinks: false,
@@ -40,13 +42,20 @@ export default defineConfig({
     shikiConfig: {
       theme: 'ayu-dark',
     },
-    remarkRehype: {
-      allowDangerousHtml: true,
-    },
-    remarkPlugins: [remarkDirective],
-    rehypePlugins: [rehypeSlug, rehypeAutolinkHeadings, rehypeAutoToc],
+    processor: unified({
+      remarkRehype: {
+        allowDangerousHtml: true,
+      },
+      remarkPlugins: [remarkDirective],
+      rehypePlugins: [rehypeSlug, rehypeAutolinkHeadings, rehypeAutoToc],
+    }),
   },
   vite: {
+    build: {
+      // Same browser support as before Vite 8, which stopped emitting color fallbacks and vendor prefixes by default
+      // cSpell:words firefox
+      cssTarget: ['chrome107', 'edge107', 'firefox104', 'safari16'],
+    },
     css: {
       transformer: 'lightningcss',
     },
