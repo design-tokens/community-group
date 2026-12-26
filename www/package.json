@@ -22,7 +22,7 @@
     "fast-deep-equal": "^3.1.5",
     "monaco-editor": "^0.58.0",
     "nanoid": "^6.0.2",
-    "preact": "10.29.8"
+    "preact": "11.3.0"
   },
   "devDependencies": {
     "@astrojs/markdown-remark": "^7.4.0",
