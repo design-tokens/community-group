@@ -14,15 +14,11 @@ ignoredBuiltDependencies:
   - esbuild
   - sharp
 
-# cSpell:words domutils esbuild preact prerender svgo vite
+# cSpell:words domutils preact prerender svgo vite
 # Security fixes for transitive dependencies whose parents still ask for an older,
 # vulnerable range. Keep these scoped (`parent>child`), and delete an entry as soon
 # as `pnpm why <child>` shows the parent asking for the fixed version by itself.
 overrides:
-  # Remove with Astro 7, which accepts sharp 0.35 (>=0.35.5 has the fixes).
-  astro>sharp: ^0.35.6
-  # Remove with Astro 7, which no longer depends on esbuild directly.
-  astro>esbuild: ^0.28.2
   # css-select 7 brings the fixed domutils (>=4.1.0) and css-what (>=8.1.0). Don't
   # force those two under css-select 5 or 6: domutils 4 dropped exports they use.
   # Remove when svgo depends on css-select >=7 and css-what >=8.1.0.
