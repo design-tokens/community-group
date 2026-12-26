@@ -29,7 +29,7 @@
     "@astrojs/preact": "^5.1.5",
     "@astrojs/rss": "^4.0.20",
     "@astrojs/sitemap": "^3.7.8",
-    "astro": "^6.4.8",
+    "astro": "^7.4.7",
     "astro-broken-links-checker": "^1.1.1",
     "astro-icon": "^1.2.0",
     "astro-pagefind": "^1.8.6",
