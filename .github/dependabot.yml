@@ -1,0 +1,157 @@
+# What Dependabot updates, and how it groups the pull requests.
+# MAINTENANCE.md explains what happens to them next.
+# Options: https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference
+version: 2
+updates:
+  # The root covers every pnpm workspace: Dependabot reads pnpm-workspace.yaml,
+  # and there is a single lockfile. Don't add entries for www, schemas, etc.:
+  # each would open its own pull requests for the same packages.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '04:00'
+      timezone: Etc/UTC
+    labels:
+      - dependencies
+    # Higher than the default of 5, so that major updates waiting for a
+    # maintainer don't use up the limit and hold back the weekly batches.
+    # Security updates have their own limit.
+    open-pull-requests-limit: 10
+    # Give broken or malicious releases time to be noticed. This doesn't delay
+    # security updates.
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+    # Use update-types here and not versions, which would also hold back security
+    # updates.
+    ignore:
+      # The types must match the version of Node.js in .nvmrc. Change both together.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      # From 3.9 on, Prettier reformats an example in the Format specification
+      # (technical-reports/format/groups.md). Remove this once the editors accept
+      # that, or the example is marked with prettier-ignore.
+      - dependency-name: prettier
+        update-types:
+          ['version-update:semver-minor', 'version-update:semver-major']
+      # ReSpec looks for the version of Chrome that its own puppeteer downloads,
+      # so ours has to be the same major version. When an update of ReSpec moves
+      # to a new major version of puppeteer, even a minor update, change ours too.
+      - dependency-name: puppeteer
+        update-types: ['version-update:semver-major']
+      # Vite doesn't support Sass 2 yet. Remove this once its peer dependency
+      # range includes it.
+      - dependency-name: sass
+        update-types: ['version-update:semver-major']
+      # @hyperjump/json-schema doesn't support version 2 yet. Remove this once its
+      # peer dependency range includes it.
+      - dependency-name: '@hyperjump/browser'
+        update-types: ['version-update:semver-major']
+    # Minor and patch updates can merge by themselves, major updates can't. One
+    # major update in a group would hold back everything else in it, so groups
+    # take only minor and patch updates, and each major update that matches no
+    # group gets its own pull request.
+    #
+    # A package goes to the first group that matches it: keep the specific
+    # groups above the catch-all.
+    groups:
+      # Vite is the build tool under both Astro and Vitest.
+      astro:
+        patterns:
+          - astro
+          - astro-*
+          - '@astrojs/*'
+          - vite
+          - vitest
+          - '@vitest/*'
+        update-types: [minor, patch]
+      # A new major version of Astro usually needs new major versions of its
+      # integrations and of Vite. Same patterns as above.
+      astro-major:
+        patterns:
+          - astro
+          - astro-*
+          - '@astrojs/*'
+          - vite
+          - vitest
+          - '@vitest/*'
+        update-types: [major]
+      preact:
+        patterns:
+          - preact
+          - preact-*
+          - '@preact/*'
+        update-types: [minor, patch]
+      # These only work in matching versions (json-schema 1.18 breaks with an
+      # older browser package), so major updates stay in the group too.
+      hyperjump:
+        patterns:
+          - '@hyperjump/*'
+      # Builds the technical reports.
+      spec-tooling:
+        patterns:
+          - respec
+          - puppeteer
+          - chokidar*
+        update-types: [minor, patch]
+      # Formatting, spelling and commit hooks: nothing that ships.
+      editorial-tooling:
+        patterns:
+          - prettier
+          - prettier-plugin-*
+          - cspell
+          - '@cspell/*'
+          - husky
+          - lint-staged
+        update-types: [minor, patch]
+      minor-and-patch:
+        patterns:
+          - '*'
+        # These get their own pull requests, because their minor updates may
+        # break things. TypeScript doesn't follow semantic versioning, and the
+        # others are 0.x versions, whose minor updates are never merged
+        # automatically. Add any new 0.x dependency here.
+        exclude-patterns:
+          - monaco-editor
+          - sharp
+          - typescript
+        update-types: [minor, patch]
+      security:
+        applies-to: security-updates
+        patterns:
+          - '*'
+        # As above: a minor update of these would keep the others from merging.
+        exclude-patterns:
+          - monaco-editor
+          - sharp
+        update-types: [minor, patch]
+
+  # All in one pull request, major updates included: a maintainer merges these
+  # by hand anyway. `/` stands for .github/workflows.
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/*
+    schedule:
+      interval: weekly
+      day: monday
+      time: '04:00'
+      timezone: Etc/UTC
+    labels:
+      - dependencies
+    # Major and minor cooldowns can't be set separately for GitHub Actions.
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns:
+          - '*'
+      github-actions-security:
+        applies-to: security-updates
+        patterns:
+          - '*'
+
+  # Nothing for .devcontainer: its base image follows the Node.js version in
+  # .nvmrc, which is changed by hand, and otherwise updates when it's rebuilt.

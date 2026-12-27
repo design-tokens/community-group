@@ -78,6 +78,10 @@ Words may be globally allowed or globally blocked by adding to the [cspell/](./c
 
 To override instances without adding to the list, either add a `// cSpell: disable` comment or `// cSpell:words [list of comma-separated words]` comment. See the [cSpell documentation on overrides]https://cspell.org/docs/Configuration/document-settings#words) for more info.
 
+### Dependency updates
+
+See [MAINTENANCE.md](MAINTENANCE.md) for how dependencies are updated, and what to do when an update breaks the website.
+
 ## Publishing a report
 
 > [!NOTE]
