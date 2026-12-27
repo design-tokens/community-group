@@ -37,6 +37,6 @@ For example:
 
 ## Deployments
 
-Any changes to the source files in this directory that get merged into `main` are automatically deployed to [`https://www.designtokens.org/TR/drafts/`](https://www.designtokens.org/TR/drafts/) via the [`technical-reports` GitHub Action](../.github/workflows/technical-reports.yml). They are hosted using GitHub Pages and the build output can be found in the [`gh-pages` branch](https://github.com/design-tokens/community-group/tree/gh-pages).
+Any changes to the source files in this directory that get merged into `main` are automatically deployed to [`https://www.designtokens.org/TR/drafts/`](https://www.designtokens.org/TR/drafts/) by Netlify, together with the rest of the website.
 
-Additionally, we use Netlify to generate preview deploys for PRs. Netlify will post a comment to the PR with the URL of the preview once it is ready.
+Netlify also generates preview deploys for PRs. It will post a comment to the PR with the URL of the preview once it is ready.

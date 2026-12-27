@@ -34,6 +34,8 @@ const DESIGN_SYSTEM = {
 export default function TokenPlayground() {
   const [preset, setPreset] = useState<Preset>('github-primer');
   const [files, setFiles] = useState<Record<string, string>>({});
+  // Text with an error, by file. `files` keeps the last text that worked.
+  const [drafts, setDrafts] = useState<Record<string, string | undefined>>({});
   const [modifiers, setModifiers] = useState<(Modifier & { name: string })[]>(
     [],
   );
@@ -43,8 +45,8 @@ export default function TokenPlayground() {
   const [input, setInput] = useState<Record<string, string>>({});
   const resolver = useMemo<ResolverImpl<Record<string, any>>>(
     () =>
-      // loading hack: fall back to placeholder during initial load
-      Object.keys(files).length
+      // fall back to placeholder during initial load, or if there’s no resolver
+      resolverFilename(files) in files
         ? resolverFromFiles(files)
         : {
             getSet: () => ({ sources: [] }),
@@ -71,6 +73,7 @@ export default function TokenPlayground() {
   useEffect(() => {
     const emptyFiles: Record<string, string> = {};
     setFiles(emptyFiles); // needed to refresh Monaco
+    setDrafts({});
     (async () => {
       if (!(preset in DESIGN_SYSTEM)) {
         throw new Error(`Unknown system ${preset}`);
@@ -88,7 +91,7 @@ export default function TokenPlayground() {
       const nextInput: Record<string, string> = {};
       const resolverKey = resolverFilename(mod.default);
       const resolverFile = mod.default[resolverKey as keyof typeof mod.default];
-      const modifiers = getModifiers(resolverFile);
+      const modifiers = resolverFile ? getModifiers(resolverFile) : [];
       setModifiers(modifiers);
       for (const m of modifiers) {
         nextInput[m.name] = Object.keys(m.contexts)[0];
@@ -113,7 +116,7 @@ export default function TokenPlayground() {
         ),
       );
     }
-  }, [files, errors, preset]);
+  }, [files]); // not `errors`: this always sets a new object, so it would loop
 
   if (!Object.keys(files).length) {
     return (
@@ -143,7 +146,7 @@ export default function TokenPlayground() {
           path={
             `${preset}/${currentFile}` // prefixing with preset prevents conflicts between files like resolver.json
           }
-          defaultValue={files[currentFile]}
+          defaultValue={drafts[currentFile] ?? files[currentFile]}
           onChange={(_changes, contents) => {
             try {
               setErrors((value) => ({ ...value, [currentFile]: undefined }));
@@ -153,6 +156,7 @@ export default function TokenPlayground() {
               });
               tryResolver.apply(input); // TODO: improve resolver to be able to throw errors earlier
               setFiles((value) => ({ ...value, [currentFile]: contents }));
+              setDrafts((value) => ({ ...value, [currentFile]: undefined }));
             } catch (err) {
               console.error(err);
               const message =
@@ -163,6 +167,7 @@ export default function TokenPlayground() {
                       .join('\n')
                   : String(err);
               setErrors((value) => ({ ...value, [currentFile]: message }));
+              setDrafts((value) => ({ ...value, [currentFile]: contents }));
             }
           }}
         />

@@ -9,7 +9,7 @@
   },
   "author": "DTCG and Contributors",
   "license": "SEE LICENSE.md",
-  "packageManager": "pnpm@10.23.0",
+  "packageManager": "pnpm@12.31.0",
   "scripts": {
     "build": "pnpm run build:tr && pnpm run build:www",
     "build:tr": "pnpm --filter @dtcg/tr run build",
@@ -21,17 +21,19 @@
     "format": "pnpm --recursive --parallel --stream --if-present run format",
     "prepare": "husky",
     "install-browsers": "puppeteer browsers install chrome",
-    "test": "pnpm --recursive --if-present run test"
+    "test": "pnpm --recursive --if-present run test",
+    "check:site": "node scripts/site-check/smoke.mjs --dist www/dist",
+    "check:compare": "node scripts/site-check/compare.mjs"
   },
   "lint-staged": {
     "*.{md,yml,json,html}": "prettier --write"
   },
   "devDependencies": {
-    "cspell": "^9.4.0",
+    "cspell": "^10.7.0",
     "husky": "^9.1.7",
-    "lint-staged": "^16.2.7",
-    "prettier": "^3.7.4",
-    "prettier-plugin-astro": "^0.14.1",
-    "puppeteer": "^24.32.0"
+    "lint-staged": "^17.7.0",
+    "prettier": "~3.8.5",
+    "prettier-plugin-astro": "^1.1.2",
+    "puppeteer": "^26.3.0"
   }
 }
