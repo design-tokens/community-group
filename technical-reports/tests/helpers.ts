@@ -252,8 +252,10 @@ function extractBlocksFromHtml(content: string, file: string): CodeBlock[] {
         /^<code class="(\w+) hljs"[^>]*>([\s\S]*)<\/code>$/,
       );
       // Otherwise the block would be left out, and never tested
-      if (!code) {
-        throw new Error(`Code block has no language: ${file}, line ${line}`);
+      if (!code || pre.includes('<pre')) {
+        throw new Error(
+          `Expected <pre><code class="LANGUAGE hljs">…</code></pre>: ${file}, line ${line}`,
+        );
       }
       const [, lang, html] = code;
       if (lang !== 'json' && lang !== 'jsonc') continue;
