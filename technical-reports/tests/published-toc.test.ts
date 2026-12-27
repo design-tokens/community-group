@@ -29,7 +29,7 @@ describe.each(reports)('%s', (file) => {
   const body = html.replace(toc, '');
 
   const entries = [
-    ...toc.matchAll(/<a class="tocxref" href="#([^"]+)">([\s\S]*?)<\/a>/g),
+    ...toc.matchAll(/<a\b[^>]*?\bhref="#([^"]+)"[^>]*>([\s\S]*?)<\/a>/g),
   ].map(([, id, label]) => ({ id, label: getLabel(label) }));
 
   const headings: { ids: string[]; label: string }[] = [];

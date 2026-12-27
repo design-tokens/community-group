@@ -72,7 +72,7 @@ export interface ExamplesConfig {
 
 /** A single code block extracted from a source file. */
 export interface ExtractedExample {
-  /** Source file relative to the package root. */
+  /** Source file, relative to the package root (or repository root for HTML). */
   file: string;
   /** 1-based index of this code block within the file. */
   blockIndex: number;
@@ -187,11 +187,12 @@ export function extractExamples(config: ExamplesConfig): ExtractedExample[] {
   const examples: ExtractedExample[] = [];
   for (const file of files.sort()) {
     const filePath = join(CONFIG_DIR, file);
-    const content = readFileSync(filePath, 'utf-8');
+    // Git may check files out with CRLF line endings on Windows
+    const content = readFileSync(filePath, 'utf-8').replaceAll('\r\n', '\n');
     // Use a clean display path, relative to the package or repository root
     const displayPath = file.replace(/^(\.\.\/)+/, '');
     const blocks = file.endsWith('.html')
-      ? extractBlocksFromHtml(content)
+      ? extractBlocksFromHtml(content, displayPath)
       : extractBlocksFromMarkdown(content, displayPath);
     examples.push(
       ...blocks.map((block, i) => ({
@@ -230,27 +231,37 @@ export function htmlToText(html: string): string {
  * Extract code blocks from a report that ReSpec generated.
  *
  * @param content - The full HTML file content.
+ * @param file - Display path for the file, for error messages.
  * @returns An array of code blocks from the file.
  */
-function extractBlocksFromHtml(content: string): CodeBlock[] {
+function extractBlocksFromHtml(content: string, file: string): CodeBlock[] {
   const blocks: CodeBlock[] = [];
   let exampleTitle: string | undefined;
 
   for (const match of content.matchAll(
-    /<span class="example-title">:?([^<]*)|<\/aside>|<code class="(jsonc?)\b[^>]*>([\s\S]*?)<\/code>/g,
+    /<span class="example-title">:?([^<]*)|<\/aside>|<pre\b[^>]*>([\s\S]*?)<\/pre>/g,
   )) {
-    const [tag, title, lang, code] = match;
+    const [tag, title, pre] = match;
     if (tag === '</aside>') {
       exampleTitle = undefined;
     } else if (title !== undefined) {
       exampleTitle = htmlToText(title).trim() || undefined;
     } else {
       const line = content.slice(0, match.index).split('\n').length;
+      const code = pre.match(
+        /^<code class="(\w+) hljs"[^>]*>([\s\S]*)<\/code>$/,
+      );
+      // Otherwise the block would be left out, and never tested
+      if (!code) {
+        throw new Error(`Code block has no language: ${file}, line ${line}`);
+      }
+      const [, lang, html] = code;
+      if (lang !== 'json' && lang !== 'jsonc') continue;
       blocks.push({
         line,
         contentLine: line,
-        lang: lang === 'jsonc' ? 'jsonc' : 'json',
-        raw: htmlToText(code),
+        lang,
+        raw: htmlToText(html),
         exampleTitle,
       });
     }
@@ -268,8 +279,7 @@ function extractBlocksFromHtml(content: string): CodeBlock[] {
  */
 function extractBlocksFromMarkdown(content: string, file: string): CodeBlock[] {
   const blocks: CodeBlock[] = [];
-  // Git may check files out with CRLF line endings on Windows
-  const lines = content.split(/\r?\n/);
+  const lines = content.split('\n');
 
   let inBlock = false;
   let blockLines: string[] = [];
