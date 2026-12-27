@@ -269,6 +269,12 @@ function extractBlocksFromHtml(content: string, file: string): CodeBlock[] {
     }
   }
 
+  // Otherwise a block with a missing tag would be left out, and never tested
+  const labelled = content.match(/<code class="jsonc? hljs"/g)?.length ?? 0;
+  if (labelled !== blocks.length) {
+    throw new Error(`${labelled} JSON blocks, ${blocks.length} read: ${file}`);
+  }
+
   return blocks;
 }
 
