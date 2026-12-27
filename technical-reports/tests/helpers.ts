@@ -1,7 +1,7 @@
 /**
  * Shared utilities for technical report example validation.
  *
- * Extracts JSON/JSONC code blocks from markdown files, classifies
+ * Extracts JSON/JSONC code blocks from markdown and HTML files, classifies
  * them by schema type, and provides validation utilities.
  *
  * Pure infrastructure — no test framework dependencies.
@@ -53,7 +53,7 @@ export interface ExcludeEntry {
 
 /** Root config shape for `tests.config.json`. */
 export interface ExamplesConfig {
-  /** Glob patterns for markdown files to scan, relative to the tests directory. */
+  /** Glob patterns for markdown and HTML files, relative to the tests directory. */
   sources: string[];
   /** Directory containing bundled schemas, relative to the tests directory. */
   schemaDir: string;
@@ -70,17 +70,19 @@ export interface ExamplesConfig {
 // Extracted example types
 // ---------------------------------------------------------------------------
 
-/** A single code block extracted from a markdown file. */
+/** A single code block extracted from a source file. */
 export interface ExtractedExample {
-  /** Source file relative to the package root. */
+  /** Source file, relative to the package root (or repository root for HTML). */
   file: string;
   /** 1-based index of this code block within the file. */
   blockIndex: number;
-  /** 1-based line number of the opening fence in the source file. */
+  /** 1-based line number of the opening fence or tag in the source file. */
   line: number;
-  /** The fenced code language tag. */
+  /** 1-based line number of the first line of content in the source file. */
+  contentLine: number;
+  /** The language tag of the code block. */
   lang: 'json' | 'jsonc';
-  /** Raw content of the code block (between the fences). */
+  /** Raw content of the code block, without any HTML tags. */
   raw: string;
   /** Whether the block contains supported JSONC-only features. */
   hasJsoncFeatures: boolean;
@@ -161,7 +163,7 @@ export function computeFingerprint(file: string, content: string): string {
 // ---------------------------------------------------------------------------
 
 /**
- * Extract all JSON/JSONC code blocks from the configured markdown sources.
+ * Extract all JSON/JSONC code blocks from the configured sources.
  *
  * @param config - The loaded tests config.
  * @returns An array of extracted examples from all matched files.
@@ -171,7 +173,10 @@ export function extractExamples(config: ExamplesConfig): ExtractedExample[] {
   const files: string[] = [];
 
   for (const pattern of config.sources) {
-    for (const match of globSync(pattern, { cwd: CONFIG_DIR })) {
+    const matches = globSync(pattern, { cwd: CONFIG_DIR });
+    // Otherwise files that move would no longer be tested
+    if (matches.length === 0) throw new Error(`No file matches ${pattern}`);
+    for (const match of matches) {
       if (!seen.has(match)) {
         seen.add(match);
         files.push(match);
@@ -182,37 +187,112 @@ export function extractExamples(config: ExamplesConfig): ExtractedExample[] {
   const examples: ExtractedExample[] = [];
   for (const file of files.sort()) {
     const filePath = join(CONFIG_DIR, file);
-    const content = readFileSync(filePath, 'utf-8');
-    // Use a clean display path relative to the package root
-    const displayPath = file.replace(/^\.\.\//, '');
-    examples.push(...extractBlocksFromFile(content, displayPath, config));
+    // Git may check files out with CRLF line endings on Windows
+    const content = readFileSync(filePath, 'utf-8').replaceAll('\r\n', '\n');
+    // Use a clean display path, relative to the package or repository root
+    const displayPath = file.replace(/^(\.\.\/)+/, '');
+    const blocks = file.endsWith('.html')
+      ? extractBlocksFromHtml(content, displayPath)
+      : extractBlocksFromMarkdown(content, displayPath);
+    examples.push(
+      ...blocks.map((block, i) => ({
+        ...block,
+        file: displayPath,
+        blockIndex: i + 1,
+        hasJsoncFeatures: detectJsoncFeatures(block.raw),
+        schema: block.raw.match(/"\$schema"\s*:\s*"([^"]+)"/)?.[1],
+        fingerprint: computeFingerprint(displayPath, block.raw),
+        detectedType: detectType(block.raw, config),
+      })),
+    );
   }
 
   return examples;
+}
+
+/** What is read from the source file. The rest is derived from it. */
+type CodeBlock = Pick<
+  ExtractedExample,
+  'line' | 'contentLine' | 'lang' | 'raw' | 'exampleTitle'
+>;
+
+/** Get the text of some HTML, without its tags. */
+export function htmlToText(html: string): string {
+  return html
+    .replace(/<[^>]+>/g, '')
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&quot;', '"')
+    .replaceAll('&nbsp;', ' ')
+    .replaceAll('&amp;', '&');
+}
+
+/**
+ * Extract code blocks from a report that ReSpec generated.
+ *
+ * @param content - The full HTML file content.
+ * @param file - Display path for the file, for error messages.
+ * @returns An array of code blocks from the file.
+ */
+function extractBlocksFromHtml(content: string, file: string): CodeBlock[] {
+  const blocks: CodeBlock[] = [];
+  let exampleTitle: string | undefined;
+
+  for (const match of content.matchAll(
+    /<span class="example-title">:?([^<]*)|<\/aside>|<pre\b[^>]*>([\s\S]*?)<\/pre>/g,
+  )) {
+    const [tag, title, pre] = match;
+    if (tag === '</aside>') {
+      exampleTitle = undefined;
+    } else if (title !== undefined) {
+      exampleTitle = htmlToText(title).trim() || undefined;
+    } else {
+      const line = content.slice(0, match.index).split('\n').length;
+      const code = pre.match(
+        /^<code class="(\w+) hljs"[^>]*>([\s\S]*)<\/code>$/,
+      );
+      // Otherwise the block would be left out, and never tested
+      if (!code || pre.includes('<pre')) {
+        throw new Error(
+          `Expected <pre><code class="LANGUAGE hljs">…</code></pre>: ${file}, line ${line}`,
+        );
+      }
+      const [, lang, html] = code;
+      if (lang !== 'json' && lang !== 'jsonc') continue;
+      blocks.push({
+        line,
+        contentLine: line,
+        lang,
+        raw: htmlToText(html),
+        exampleTitle,
+      });
+    }
+  }
+
+  // Otherwise a block with a missing tag would be left out, and never tested
+  const labelled = content.match(/<code class="jsonc? hljs"/g)?.length ?? 0;
+  if (labelled !== blocks.length) {
+    throw new Error(`${labelled} JSON blocks, ${blocks.length} read: ${file}`);
+  }
+
+  return blocks;
 }
 
 /**
  * Extract code blocks from a single markdown file.
  *
  * @param content - The full markdown file content.
- * @param file - Display path for the file (relative to the package root).
- * @param config - The loaded tests config, used for schema detection.
- * @returns An array of extracted examples from the file.
+ * @param file - Display path for the file, for error messages.
+ * @returns An array of code blocks from the file.
  */
-function extractBlocksFromFile(
-  content: string,
-  file: string,
-  config: ExamplesConfig,
-): ExtractedExample[] {
-  const examples: ExtractedExample[] = [];
-  // Git may check files out with CRLF line endings on Windows
-  const lines = content.split(/\r?\n/);
+function extractBlocksFromMarkdown(content: string, file: string): CodeBlock[] {
+  const blocks: CodeBlock[] = [];
+  const lines = content.split('\n');
 
   let inBlock = false;
   let blockLines: string[] = [];
   let blockFenceLine = 0;
   let blockLang: 'json' | 'jsonc' = 'json';
-  let blockIndex = 0;
   let currentAsideTitle: string | undefined;
 
   for (let i = 0; i < lines.length; i++) {
@@ -238,28 +318,14 @@ function extractBlocksFromFile(
       blockLang = openingFenceMatch[1] === 'jsonc' ? 'jsonc' : 'json';
       blockFenceLine = i + 1; // 1-based line of the opening fence
       blockLines = [];
-      blockIndex++;
     } else if (inBlock && /^ {0,3}```\s*$/.test(line)) {
       inBlock = false;
-      const raw = blockLines.join('\n');
-
-      const hasJsoncFeatures = detectJsoncFeatures(raw);
-      const schemaMatch = raw.match(/"\$schema"\s*:\s*"([^"]+)"/);
-      const schema = schemaMatch?.[1];
-      const detectedType = detectType(raw, config);
-      const fingerprint = computeFingerprint(file, raw);
-
-      examples.push({
-        file,
-        blockIndex,
+      blocks.push({
         line: blockFenceLine,
+        contentLine: blockFenceLine + 1,
         lang: blockLang,
-        raw,
-        hasJsoncFeatures,
-        schema,
+        raw: blockLines.join('\n'),
         exampleTitle: currentAsideTitle,
-        fingerprint,
-        detectedType,
       });
     } else if (inBlock) {
       blockLines.push(line);
@@ -273,7 +339,7 @@ function extractBlocksFromFile(
     );
   }
 
-  return examples;
+  return blocks;
 }
 
 /**
@@ -377,19 +443,19 @@ export function formatAjvErrors(
 /**
  * Format JSONC parse errors with line/column and source context.
  *
- * `jsonc-parser` reports byte offsets, which are hard to act on in markdown
+ * `jsonc-parser` reports byte offsets, which are hard to act on in the
  * examples. This groups parser errors by offset and adds line/column context
  * with a concise reason.
  *
  * @param raw - The raw code block content.
  * @param errors - JSONC parser errors.
- * @param sourceStartLine - 1-based source line of the opening code fence.
+ * @param contentLine - 1-based source line of the first line of content.
  * @returns A formatted multi-line error report.
  */
 export function formatJsoncParseErrors(
   raw: string,
   errors: ParseError[],
-  sourceStartLine: number,
+  contentLine: number,
 ): string {
   if (errors.length === 0) return '  (no errors)';
 
@@ -415,7 +481,7 @@ export function formatJsoncParseErrors(
       const beforeMarker = raw.slice(0, markerOffset).split('\n');
       const line = beforeMarker.length;
       const column = beforeMarker[beforeMarker.length - 1].length + 1;
-      const sourceLine = sourceStartLine + line;
+      const sourceLine = contentLine + line - 1;
       const reason = isTrailingComma ? 'Trailing comma' : codes;
 
       return (

@@ -1,8 +1,8 @@
 /**
  * Example validation tests for technical report code blocks.
  *
- * Extracts JSON/JSONC examples from the markdown source files and
- * validates them against the DTCG JSON Schemas.
+ * Extracts JSON/JSONC examples from the markdown source files and from the
+ * published reports, and validates them against the DTCG JSON Schemas.
  *
  * Requires `pnpm --filter @dtcg/schemas run build` to have been
  * run first so that bundled schemas are available.
@@ -85,7 +85,7 @@ for (const [file, blocks] of byFile) {
           const errorDetails = formatJsoncParseErrors(
             block.raw,
             parseErrors,
-            block.line,
+            block.contentLine,
           );
           expect.fail(
             failureMessage(block, `JSONC parse errors:\n${errorDetails}`),
