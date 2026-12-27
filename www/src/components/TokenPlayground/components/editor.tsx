@@ -61,7 +61,7 @@ export default function Editor({
   // before the next key press.
   const pathRef = useRef(path);
   useLayoutEffect(() => {
-    if (!defaultValue || !editor) return;
+    if (defaultValue === undefined || !editor) return; // it can be empty
 
     // Edits come back as the new defaultValue. Don’t replace the model then: that
     // would move the cursor to the start and clear the undo history.
