@@ -157,12 +157,14 @@ A modifier MAY reference a [set](#sets) inside a context value. This is equivale
 
 Is equivalent to:
 
-```jsonc
+```json
 {
   "$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
   "version": "2025.10",
   "sets": {
-    // "baseSize": { … }
+    "baseSize": {
+      "sources": [{ "$ref": "size/base.json" }]
+    }
   },
   "modifiers": {
     "size": {

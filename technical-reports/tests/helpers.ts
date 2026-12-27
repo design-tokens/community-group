@@ -57,7 +57,10 @@ export interface ExamplesConfig {
   sources: string[];
   /** Directory containing bundled schemas, relative to the tests directory. */
   schemaDir: string;
-  /** Detection rules keyed by type name (e.g. "format", "resolver"). */
+  /**
+   * Detection rules keyed by type name (e.g. "format", "resolver"). The first
+   * match wins, so resolver comes before format: resolvers can contain tokens.
+   */
   detection: Record<string, DetectionRule>;
   /** Blocks to skip during validation. */
   exclude: ExcludeEntry[];
@@ -202,7 +205,8 @@ function extractBlocksFromFile(
   config: ExamplesConfig,
 ): ExtractedExample[] {
   const examples: ExtractedExample[] = [];
-  const lines = content.split('\n');
+  // Git may check files out with CRLF line endings on Windows
+  const lines = content.split(/\r?\n/);
 
   let inBlock = false;
   let blockLines: string[] = [];
@@ -260,6 +264,13 @@ function extractBlocksFromFile(
     } else if (inBlock) {
       blockLines.push(line);
     }
+  }
+
+  // Otherwise the block would be left out, and never tested
+  if (inBlock) {
+    throw new Error(
+      `Code block is never closed: ${file}, line ${blockFenceLine}`,
+    );
   }
 
   return examples;
