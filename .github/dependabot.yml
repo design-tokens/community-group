@@ -116,6 +116,7 @@ updates:
         exclude-patterns:
           - monaco-editor
           - sharp
+          - tinyglobby
           - typescript
         update-types: [minor, patch]
       security:
@@ -126,6 +127,7 @@ updates:
         exclude-patterns:
           - monaco-editor
           - sharp
+          - tinyglobby
         update-types: [minor, patch]
 
   # All in one pull request, major updates included: a maintainer merges these

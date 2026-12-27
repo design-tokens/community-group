@@ -9,6 +9,12 @@
       "options": {
         "singleQuote": false
       }
+    },
+    {
+      "files": ["technical-reports/**/*.md"],
+      "options": {
+        "trailingComma": "none"
+      }
     }
   ]
 }

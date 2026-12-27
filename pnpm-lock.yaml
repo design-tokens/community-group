@@ -244,12 +244,27 @@ importers:
 
   technical-reports:
     devDependencies:
+      ajv:
+        specifier: ^8.20.0
+        version: 8.20.0
+      ajv-formats:
+        specifier: ^3.0.1
+        version: 3.0.1(ajv@8.20.0)
       chokidar-cli:
         specifier: ^3.0.0
         version: 3.0.0
+      jsonc-parser:
+        specifier: ^3.3.1
+        version: 3.3.1
       respec:
         specifier: ^37.12.0
         version: 37.12.0
+      tinyglobby:
+        specifier: ^0.2.17
+        version: 0.2.17
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.12)(happy-dom@21.0.4)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(sass@1.109.0)(tsx@4.23.16)(yaml@2.9.1))
 
   test-suite: {}
 
