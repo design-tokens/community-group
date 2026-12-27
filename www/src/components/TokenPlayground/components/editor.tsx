@@ -1,7 +1,7 @@
 import { editor as monacoEditor } from 'monaco-editor';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import editorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
-import jsonWorker from 'monaco-editor/esm/vs/language/json/json.worker?worker';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import editorWorker from 'monaco-editor/editor/editor.worker?worker';
+import jsonWorker from 'monaco-editor/languages/features/json/json.worker?worker';
 import { DEFAULT_MONACO_OPTIONS } from '../lib/monaco';
 import s from './editor.module.css';
 
@@ -29,6 +29,7 @@ export interface EditorProps {
 }
 
 export default function Editor({
+  path,
   defaultValue,
   onChange,
   options,
@@ -56,15 +57,23 @@ export default function Editor({
     return () => editor?.dispose();
   }, []);
 
-  // listen for defaultValue changes
-  useEffect(() => {
+  // Listen for path and defaultValue changes. A layout effect, so that it runs
+  // before the next key press.
+  const pathRef = useRef(path);
+  useLayoutEffect(() => {
     if (!defaultValue || !editor) return;
+
+    // Edits come back as the new defaultValue. Don’t replace the model then: that
+    // would move the cursor to the start and clear the undo history.
+    const isSameFile = pathRef.current === path;
+    pathRef.current = path;
+    if (isSameFile && editor.getValue() === defaultValue) return;
 
     editor.setModel(monacoEditor.createModel(defaultValue, 'json'));
     editor.getModel()?.onDidChangeContent((changes) => {
       onChangeRef.current?.(changes, editor.getModel()?.getValue() || '');
     });
-  }, [editor, defaultValue]);
+  }, [editor, path, defaultValue]);
 
   return <div class={s.editor} ref={monacoEl} />;
 }

@@ -4,8 +4,15 @@
  * ⚠️ Important! Only include once on the page
  */
 
+import { existsSync } from 'node:fs';
+import { outDir } from 'astro:config/server';
 import { Icon } from 'astro-icon/components';
-import Search from 'astro-pagefind/components/Search';
+import '@pagefind/default-ui/css/ui.css';
+
+// The search index is made at build time. The dev server uses the one from the
+// last build, if there is one.
+const needsBuild =
+  import.meta.env.DEV && !existsSync(new URL('pagefind/pagefind.js', outDir));
 ---
 
 <dialog
@@ -15,17 +22,37 @@ import Search from 'astro-pagefind/components/Search';
   aria-modal="true"
   closedby="any"
 >
-  <button id="search-close-btn" class="close" type="type" aria-label="close"
-    ><Icon name="cross" /></button
-  >
-  <Search id="search" uiOptions={{ showImages: false }} />
+  <button id="search-close-btn" class="close" type="button" aria-label="close">
+    <Icon name="cross" />
+  </button>
+  {needsBuild ? (
+    <p class="needs-build">
+      Search needs a build first. Run <code>pnpm run build</code>, then reload
+      this page.
+    </p>
+  ) : (
+    <div id="search" />
+  )}
 </dialog>
 
 <script>
+  import { PagefindUI } from '@pagefind/default-ui';
+
+  // The astro-pagefind integration writes the index to /pagefind/ at build time.
+  // Its own <Search> component renders Pagefind’s newer Component UI, which has
+  // different markup, so we mount the Default UI that’s styled below ourselves.
+  if (document.getElementById('search')) {
+    new PagefindUI({
+      element: '#search',
+      bundlePath: '/pagefind/',
+      showImages: false,
+    });
+  }
+
   function openDialog() {
     const dialog = document.getElementById('search-dialog');
     dialog.showModal();
-    dialog.querySelector('input').focus(); // a11y requires focus be moved inside dialog
+    dialog.querySelector('input')?.focus(); // a11y requires focus be moved inside dialog
   }
 
   function closeDialog() {
@@ -41,12 +68,26 @@ import Search from 'astro-pagefind/components/Search';
     .getElementById('search-close-btn')
     .addEventListener('click', closeDialog);
 
-  // Global ⌘K shortcut
+  /** Does the key press come from somewhere people can type? */
+  function isTyping(evt) {
+    // The path sees inside shadow roots, which evt.target doesn’t
+    return evt.composedPath().some(
+      (el) =>
+        el instanceof HTMLElement &&
+        (el.isContentEditable ||
+          // Monaco’s input is a plain <div> in browsers with the EditContext API
+          el.matches('input, textarea, select, .monaco-editor')),
+    );
+  }
+
+  // Global “/” shortcut
   addEventListener('keydown', (evt) => {
-    if (evt.key === '/') {
-      openDialog();
-      evt.preventDefault(); // prevent browser shortcut
-    }
+    // Shift is fine: many keyboard layouts need it to type “/”
+    if (evt.key !== '/' || evt.ctrlKey || evt.altKey || evt.metaKey) return;
+    if (isTyping(evt)) return;
+
+    openDialog();
+    evt.preventDefault(); // prevent browser shortcut
   });
 </script>
 
@@ -114,6 +155,12 @@ import Search from 'astro-pagefind/components/Search';
       height: var(--base-space-5);
       width: var(--base-space-5);
     }
+  }
+
+  .needs-build {
+    margin: 0;
+    padding: var(--base-space-5);
+    padding-inline-end: calc(var(--dialog-close-size) + var(--base-space-4));
   }
 </style>
 

@@ -21,22 +21,18 @@ const url = new URL(Astro.request.url);
 
   <nav class="nav" aria-label="Main">
     <ul class:list={['u-list-reset', 'nav-main']}>
-      {
-        menu.header.map((link) => (
-          <li>
-            <a
-              class="link"
-              aria-current={url.pathname === link.path ? 'page' : undefined}
-              data-astro-prefetch
-              href={link.path}
-              target={isLinkAbsolute(link.path) ? '_blank' : undefined}
-              title={link.icon && link.title}
-            >
-              <span class="link-focus-ring">{link.title}</span>
-            </a>
-          </li>
-        ))
-      }
+      {menu.header.map((link) => <li>
+        <a
+          class="link"
+          aria-current={url.pathname === link.path ? 'page' : undefined}
+          data-astro-prefetch
+          href={link.path}
+          target={isLinkAbsolute(link.path) ? '_blank' : undefined}
+          title={link.icon && link.title}
+        >
+          <span class="link-focus-ring">{link.title}</span>
+        </a>
+      </li>)}
     </ul>
     <ul class:list={['u-list-reset', 'nav-extra']}>
       <li class="theme-switcher"><ThemeSwitcher /></li>

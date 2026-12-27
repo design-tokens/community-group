@@ -12,17 +12,15 @@ const { class: className, ...props } = Astro.props;
   <Icon class="icon icon--light" name="dtcg-logo" />
   <Icon class="icon icon--dark" name="dtcg-logo-inverse" />
   <span class="name">
-    {
-      SITE_TITLE.split('').map((c) => {
-        if (/^[A-Z]/.test(c)) {
-          return <span class="capital">{c}</span>;
-        }
-        if (/^[a-z]/.test(c)) {
-          return <span class="lowercase">{c}</span>;
-        }
-        return <span class="symbol">{c}</span>; // spaces and other punctuation MUST be preserved!
-      })
-    }
+    {SITE_TITLE.split('').map((c) => {
+      if (/^[A-Z]/.test(c)) {
+        return <span class="capital">{c}</span>;
+      }
+      if (/^[a-z]/.test(c)) {
+        return <span class="lowercase">{c}</span>;
+      }
+      return <span class="symbol">{c}</span>; // spaces and other punctuation MUST be preserved!
+    })}
   </span>
 </a>
 
