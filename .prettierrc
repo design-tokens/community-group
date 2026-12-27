@@ -2,11 +2,18 @@
   "tabWidth": 2,
   "singleQuote": true,
   "plugins": ["prettier-plugin-astro"],
+  "astroCompressHTML": true,
   "overrides": [
     {
       "files": ["*.css", "*.scss"],
       "options": {
         "singleQuote": false
+      }
+    },
+    {
+      "files": ["technical-reports/**/*.md"],
+      "options": {
+        "trailingComma": "none"
       }
     }
   ]

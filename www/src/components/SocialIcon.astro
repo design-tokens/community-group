@@ -11,25 +11,23 @@ export interface Props extends HTMLAttributes<'svg'> {
 const { link, icon, title, size = 'md', ...props } = Astro.props;
 ---
 
-{
-  link ? (
-    <a
-      class:list={{
-        'social-link': true,
-        'social-link--sm': size === 'sm',
-        'social-link--md': size === 'md',
-        'social-link--lg': size === 'lg',
-      }}
-      href={link}
-      target="_blank"
-      title={title}
-    >
-      <Icon aria-hidden {...props} name={icon} />
-    </a>
-  ) : (
+{link ? (
+  <a
+    class:list={{
+      'social-link': true,
+      'social-link--sm': size === 'sm',
+      'social-link--md': size === 'md',
+      'social-link--lg': size === 'lg',
+    }}
+    href={link}
+    target="_blank"
+    title={title}
+  >
     <Icon aria-hidden {...props} name={icon} />
-  )
-}
+  </a>
+) : (
+  <Icon aria-hidden {...props} name={icon} />
+)}
 
 <style lang="scss">
   .social-link {

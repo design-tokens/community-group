@@ -22,7 +22,8 @@ const url = new URL(Astro.request.url);
       color="color-text-subdued"
       as="a"
       href="https://www.netlify.com"
-      target="_blank">Deploys by Netlify</Text
+      target="_blank"
+      >Deploys by Netlify</Text
     >
   </Stack>
 
@@ -30,29 +31,25 @@ const url = new URL(Astro.request.url);
     <div class="subnav">
       <Text variant="body" as="h2" color="color-text-subdued">Spec</Text>
       <ul class="u-list-reset">
-        {
-          menu.about.map((link) => (
-            <li>
-              <a
-                aria-current={url.pathname === link.path ? 'page' : false}
-                data-astro-prefetch
-                class="link"
-                href={link.path}
-                aria-label={
-                  isLinkAbsolute(link.path)
-                    ? `Link opens in a new window (${link.path})`
-                    : link.title
-                }
-                target={isLinkAbsolute(link.path) ? '_blank' : undefined}
-              >
-                {link.title}
-                {isLinkAbsolute(link.path) ? (
-                  <Icon name="external" aria-label="(new tab)" />
-                ) : null}
-              </a>
-            </li>
-          ))
-        }
+        {menu.about.map((link) => <li>
+          <a
+            aria-current={url.pathname === link.path ? 'page' : false}
+            data-astro-prefetch
+            class="link"
+            href={link.path}
+            aria-label={
+              isLinkAbsolute(link.path)
+                ? `Link opens in a new window (${link.path})`
+                : link.title
+            }
+            target={isLinkAbsolute(link.path) ? '_blank' : undefined}
+          >
+            {link.title}
+            {isLinkAbsolute(link.path) ? (
+              <Icon name="external" aria-label="(new tab)" />
+            ) : null}
+          </a>
+        </li>)}
       </ul>
     </div>
 
@@ -61,45 +58,33 @@ const url = new URL(Astro.request.url);
         >Community Group</Text
       >
       <ul class="u-list-reset">
-        {
-          menu.learn.map((link) => (
-            <li>
-              <a
-                aria-current={url.pathname === link.path ? 'page' : false}
-                data-astro-prefetch
-                class="link"
-                href={link.path}
-                target={isLinkAbsolute(link.path) ? '_blank' : undefined}
-              >
-                <Fragment set:html={link.title} />
-                {isLinkAbsolute(link.path) ? (
-                  <Icon
-                    name="external"
-                    role="graphics-symbol img"
-                    aria-label="(new tab)"
-                  />
-                ) : null}
-              </a>
-            </li>
-          ))
-        }
+        {menu.learn.map((link) => <li>
+          <a
+            aria-current={url.pathname === link.path ? 'page' : false}
+            data-astro-prefetch
+            class="link"
+            href={link.path}
+            target={isLinkAbsolute(link.path) ? '_blank' : undefined}
+          >
+            <Fragment set:html={link.title} />
+            {isLinkAbsolute(link.path) ? (
+              <Icon
+                name="external"
+                role="graphics-symbol img"
+                aria-label="(new tab)"
+              />
+            ) : null}
+          </a>
+        </li>)}
       </ul>
     </div>
 
     <div class="subnav">
       <Text variant="body" as="h2" color="color-text-subdued">Social</Text>
       <Stack axis="x" gap={0} as="ul" wrap class="u-list-reset">
-        {
-          menu.social.map((link) => (
-            <li>
-              <SocialIcon
-                icon={link.icon}
-                link={link.path}
-                title={link.title}
-              />
-            </li>
-          ))
-        }
+        {menu.social.map((link) => <li>
+          <SocialIcon icon={link.icon} link={link.path} title={link.title} />
+        </li>)}
       </Stack>
     </div>
   </nav>
