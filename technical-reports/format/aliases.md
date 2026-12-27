@@ -290,7 +290,7 @@ In this example:
         "fontFamily": { "$ref": "#/base/text/$value/fontFamily" },
         "fontSize": { "value": 32, "unit": "px" },
         "fontWeight": 700,
-        "letterSpacing": { "value": 0, "unit": "px" },
+        "letterSpacing": { "$ref": "#/base/text/$value/letterSpacing" },
         "lineHeight": { "$ref": "#/base/text/$value/lineHeight" }
       },
       "$type": "typography"
@@ -300,7 +300,7 @@ In this example:
         "fontFamily": { "$ref": "#/base/text/$value/fontFamily" },
         "fontSize": { "value": 24, "unit": "px" },
         "fontWeight": 600,
-        "letterSpacing": { "value": 0, "unit": "px" },
+        "letterSpacing": { "$ref": "#/base/text/$value/letterSpacing" },
         "lineHeight": { "$ref": "#/base/text/$value/lineHeight" }
       },
       "$type": "typography"
@@ -313,9 +313,9 @@ In this example:
 
 In this example:
 
-- Both headings inherit the `fontFamily` and `lineHeight` from `base.text`
+- Both headings inherit the `fontFamily`, `letterSpacing` and `lineHeight` from `base.text`
 - Each heading defines its own `fontSize` and `fontWeight`
-- Changes to the base font family or line height automatically affect all headings
+- Changes to the base font family, letter spacing or line height automatically affect all headings
 
 ## JSON Pointer Path Construction and Resolution
 
