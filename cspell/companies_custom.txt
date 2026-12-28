@@ -6,6 +6,7 @@ Divriots
 Dynatrace
 Engramma
 figma.com
+Fontsona
 Frontguys
 Hyma
 Inkscape

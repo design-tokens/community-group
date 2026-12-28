@@ -73,6 +73,7 @@ Organizations building design tools and open-source projects are already shippin
 - [Design Token Validator (Anima)](https://www.animaapp.github.io/design-token-validator-site/)
 - [Design Tokens Language Server](https://www.github.com/bennypowers/design-tokens-language-server)
 - [Figma](https://www.figma.com)
+- [Fontsona](https://fontsona.ai)
 - [Framer](https://www.framer.com)
 - [Knapsack](https://www.knapsack.cloud)
 - [Marvel](https://www.marvelapp.com)
