@@ -31,7 +31,7 @@
   "devDependencies": {
     "cspell": "^10.7.0",
     "husky": "^9.1.7",
-    "lint-staged": "^17.7.0",
+    "lint-staged": "^17.7.1",
     "prettier": "~3.8.5",
     "prettier-plugin-astro": "^1.1.2",
     "puppeteer": "^26.3.0"
